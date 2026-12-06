@@ -211,7 +211,9 @@
                     <article class="admin-ponto">
 
                         <img
-                            src="{{ url_for('static', filename='uploads/' + ponto.foto) }}"
+                            src="{{ ponto.foto_url or ponto.foto_fallback_url }}"
+                            data-fallback-src="{{ ponto.foto_fallback_url or '' }}"
+                            onerror="if (this.dataset.fallbackSrc && this.dataset.fallbackAttempted !== 'true') { this.dataset.fallbackAttempted = 'true'; this.src = this.dataset.fallbackSrc; }"
                             alt="{{ ponto.nome }}"
                         >
 

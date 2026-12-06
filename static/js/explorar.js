@@ -143,9 +143,18 @@ document.addEventListener("DOMContentLoaded", () => {
             card.className = "destination-card";
 
             const imagem = document.createElement("img");
-            imagem.src = `/static/uploads/${encodeURIComponent(ponto.foto)}`;
             imagem.alt = ponto.nome;
             imagem.className = "destination-image";
+            if (ponto.foto_url && ponto.foto_fallback_url) {
+                imagem.addEventListener("error", () => {
+                    if (imagem.dataset.fallbackAttempted) {
+                        return;
+                    }
+                    imagem.dataset.fallbackAttempted = "true";
+                    imagem.src = ponto.foto_fallback_url;
+                });
+            }
+            imagem.src = ponto.foto_url || ponto.foto_fallback_url;
 
             const linkImagem = document.createElement("a");
             linkImagem.href = `/destino/${ponto.id}`;

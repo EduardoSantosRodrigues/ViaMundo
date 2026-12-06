@@ -127,7 +127,7 @@
                         <a href="{{ url_for('detalhes', id=destino.id) }}">
                             <div
                                 class="destination-image"
-                                style="background-image: url('{{ url_for('static', filename='uploads/' + destino.foto) }}')"
+                                style="background-image: url('{{ destino.foto_url or destino.foto_fallback_url }}'){% if destino.foto_url and destino.foto_fallback_url %}, url('{{ destino.foto_fallback_url }}'){% endif %};"
                             >
                                 <span class="destination-label">
                                     {{ (destino.categoria or 'DESTINO') | upper }}

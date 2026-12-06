@@ -26,7 +26,9 @@ from werkzeug.security import (
 from werkzeug.utils import secure_filename
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
-from mysql.connector import IntegrityError, Error
+from psycopg import Error
+from psycopg.errors import ForeignKeyViolation, UniqueViolation
+from psycopg.rows import dict_row
 from dotenv import load_dotenv
 from flasgger import Swagger
 from PIL import Image, UnidentifiedImageError
@@ -55,6 +57,37 @@ app.config["SESSION_COOKIE_SECURE"] = AMBIENTE == "production"
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
 
+def inicializar_cliente_supabase():
+    supabase_url = (os.getenv("SUPABASE_URL") or "").strip()
+    supabase_secret_key = (os.getenv("SUPABASE_SECRET_KEY") or "").strip()
+    ausentes = [
+        nome
+        for nome, valor in (
+            ("SUPABASE_URL", supabase_url),
+            ("SUPABASE_SECRET_KEY", supabase_secret_key),
+        )
+        if not valor
+    ]
+
+    if ausentes:
+        app.extensions["supabase"] = None
+        app.logger.warning(
+            "Cliente Supabase desativado; configure: %s.",
+            ", ".join(ausentes),
+        )
+        return
+
+    from supabase import create_client
+
+    app.extensions["supabase"] = create_client(
+        supabase_url,
+        supabase_secret_key,
+    )
+
+
+inicializar_cliente_supabase()
+
+
 # CONFIGURAÇÕES DE UPLOAD
 
 app.config["UPLOAD_FOLDER"] = os.path.join(
@@ -68,9 +101,21 @@ FORMATOS_IMAGEM = {
     "PNG": "png",
     "WEBP": "webp"
 }
+TIPOS_MIME_IMAGEM = {
+    "jpg": "image/jpeg",
+    "png": "image/png",
+    "webp": "image/webp"
+}
+BUCKET_FOTOS_SUPABASE = "viamundo-fotos"
+CARACTERES_BUSCA_COM_ACENTO = "áàâãäåçéèêëíìîïñóòôõöúùûüýÿ"
+CARACTERES_BUSCA_SEM_ACENTO = "aaaaaaceeeeiiiinooooouuuuyy"
 
 
 class ImagemMuitoGrande(ValueError):
+    pass
+
+
+class ErroStorageSupabase(RuntimeError):
     pass
 
 
@@ -138,6 +183,15 @@ def usuario_e_admin():
     )
 
 
+def _fechar_cursor_conexao(cursor, conexao):
+    try:
+        if cursor is not None:
+            cursor.close()
+    finally:
+        if conexao is not None and not conexao.closed:
+            conexao.close()
+
+
 # VERIFICA A EXTENSÃO DA IMAGEM
 
 def extensao_permitida(nome_arquivo):
@@ -191,13 +245,128 @@ def validar_conteudo_imagem(conteudo, tipo_declarado=None):
     return FORMATOS_IMAGEM[formato]
 
 
+def _bucket_fotos_supabase():
+    cliente = app.extensions.get("supabase")
+    if cliente is None:
+        raise ErroStorageSupabase(
+            "O armazenamento de imagens não está configurado."
+        )
+    return cliente.storage.from_(BUCKET_FOTOS_SUPABASE)
+
+
+def _adicionar_urls_foto(registro):
+    nome_imagem = registro.get("foto")
+    nome_seguro = os.path.basename(nome_imagem) if nome_imagem else ""
+    url_local = (
+        url_for("static", filename=f"uploads/{nome_seguro}")
+        if nome_seguro
+        else None
+    )
+    url_publica = None
+
+    if nome_seguro and app.extensions.get("supabase") is not None:
+        try:
+            url_publica = _bucket_fotos_supabase().get_public_url(nome_seguro)
+        except Exception:
+            app.logger.exception(
+                "Falha ao gerar a URL pública da imagem do destino."
+            )
+
+    registro["foto_url"] = url_publica
+    registro["foto_fallback_url"] = url_local
+
+
+def _remover_arquivo_local(caminho, mensagem_log):
+    try:
+        os.remove(caminho)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        app.logger.exception(mensagem_log)
+
+
+def _remover_imagem_remota(nome_imagem, mensagem_log):
+    if not nome_imagem:
+        return
+
+    try:
+        _bucket_fotos_supabase().remove([os.path.basename(nome_imagem)])
+    except Exception:
+        app.logger.exception(mensagem_log)
+
+
+def _remover_imagem_remota_se_nao_referenciada(cursor, nome_imagem):
+    if not nome_imagem:
+        return
+
+    try:
+        cursor.execute(
+            """
+            SELECT 1
+            FROM pontos_turisticos
+            WHERE foto = %s
+            LIMIT 1
+            """,
+            (nome_imagem,)
+        )
+        if cursor.fetchone() is not None:
+            return
+    except Error:
+        app.logger.exception(
+            "Destino excluído, mas não foi possível verificar referências à imagem."
+        )
+        return
+
+    _remover_imagem_remota(
+        nome_imagem,
+        "Destino excluído, mas falhou a remoção da imagem no Supabase Storage."
+    )
+
+
 def gravar_imagem(conteudo, extensao):
     nome_arquivo = secure_filename(f"{uuid.uuid4().hex}.{extensao}")
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     caminho = os.path.join(app.config["UPLOAD_FOLDER"], nome_arquivo)
 
-    with open(caminho, "xb") as arquivo:
-        arquivo.write(conteudo)
+    arquivo_criado = False
+    try:
+        with open(caminho, "xb") as arquivo:
+            arquivo_criado = True
+            arquivo.write(conteudo)
+    except OSError:
+        if arquivo_criado:
+            try:
+                os.remove(caminho)
+            except FileNotFoundError:
+                pass
+            except OSError:
+                app.logger.exception("Falha ao remover o arquivo parcial da imagem.")
+        raise
+
+    try:
+        _bucket_fotos_supabase().upload(
+            nome_arquivo,
+            conteudo,
+            file_options={
+                "content-type": TIPOS_MIME_IMAGEM[extensao],
+                "upsert": "false",
+            },
+        )
+    except ErroStorageSupabase:
+        _remover_arquivo_local(
+            caminho,
+            "Falha ao remover a cópia local após erro de configuração do Storage."
+        )
+        raise
+    except Exception as erro:
+        app.logger.exception("Falha ao enviar a imagem ao Supabase Storage.")
+        _remover_arquivo_local(
+            caminho,
+            "Falha ao remover a cópia local após erro de upload remoto."
+        )
+        raise ErroStorageSupabase(
+            "Não foi possível enviar a imagem ao armazenamento."
+        ) from erro
 
     return nome_arquivo, caminho
 
@@ -231,7 +400,7 @@ def inicio():
 
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
 
         cursor.execute("""
             SELECT
@@ -241,7 +410,7 @@ def inicio():
                 p.foto,
                 p.uf,
                 p.cidade,
-                GROUP_CONCAT(c.nome SEPARATOR ', ') AS categoria
+                STRING_AGG(c.nome, ', ') AS categoria
             FROM pontos_turisticos p
             LEFT JOIN ponto_categoria pc
                 ON p.id = pc.ponto_id
@@ -255,17 +424,16 @@ def inicio():
 
         destinos = cursor.fetchall()
 
+        for destino in destinos:
+            _adicionar_urls_foto(destino)
+
         return render_template(
             "index.html",
             destinos=destinos
         )
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # STATUS DA API
@@ -360,6 +528,12 @@ def api_pontos():
                 type: string
               foto:
                 type: string
+              foto_url:
+                type: string
+                nullable: true
+              foto_fallback_url:
+                type: string
+                nullable: true
               estado:
                 type: string
               cidade:
@@ -465,8 +639,17 @@ def api_pontos():
         condicoes.append("p.cidade = %s")
         parametros.append(cidade)
     if nome:
-        condicoes.append("p.nome LIKE %s")
-        parametros.append(f"%{nome}%")
+        condicoes.append(
+            "translate(lower(p.nome), %s, %s) "
+            "LIKE translate(lower(%s), %s, %s)"
+        )
+        parametros.extend([
+            CARACTERES_BUSCA_COM_ACENTO,
+            CARACTERES_BUSCA_SEM_ACENTO,
+            f"%{nome}%",
+            CARACTERES_BUSCA_COM_ACENTO,
+            CARACTERES_BUSCA_SEM_ACENTO
+        ])
     if categoria:
         condicoes.append(
             "EXISTS (SELECT 1 FROM ponto_categoria filtro_pc "
@@ -485,7 +668,7 @@ def api_pontos():
             p.cidade,
             p.latitude,
             p.longitude,
-            GROUP_CONCAT(DISTINCT c.nome SEPARATOR ', ') AS categoria,
+            STRING_AGG(DISTINCT c.nome, ', ') AS categoria,
             MAX(COALESCE(av.media_estrelas, 0)) AS media_estrelas,
             MAX(COALESCE(av.total_avaliacoes, 0)) AS total_avaliacoes,
             p.criado_em
@@ -513,7 +696,7 @@ def api_pontos():
 
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
         cursor.execute(sql, tuple(parametros))
 
         pontos = cursor.fetchall()
@@ -522,6 +705,7 @@ def api_pontos():
             ponto["latitude"] = float(ponto["latitude"])
             ponto["longitude"] = float(ponto["longitude"])
             ponto["media_estrelas"] = float(ponto["media_estrelas"])
+            _adicionar_urls_foto(ponto)
 
         return jsonify(pontos), 200
 
@@ -532,11 +716,7 @@ def api_pontos():
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/pontos", methods=["POST"])
@@ -661,6 +841,13 @@ def api_criar_ponto():
               type: string
       415:
         description: Content-Type ou tipo MIME de imagem não suportado.
+        schema:
+          type: object
+          properties:
+            erro:
+              type: string
+      503:
+        description: Supabase Storage indisponível para receber a imagem.
         schema:
           type: object
           properties:
@@ -856,6 +1043,7 @@ def api_criar_ponto():
     conexao = None
     cursor = None
     caminho_imagem = None
+    nome_imagem = None
     imagem_criada = False
 
     try:
@@ -899,6 +1087,7 @@ def api_criar_ponto():
                 status
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
             """,
             (
                 session["usuario_id"],
@@ -914,7 +1103,7 @@ def api_criar_ponto():
             )
         )
 
-        ponto_id = cursor.lastrowid
+        ponto_id = cursor.fetchone()[0]
 
         cursor.execute(
             """
@@ -931,6 +1120,14 @@ def api_criar_ponto():
             "status": "Pendente"
         }), 201
 
+    except ErroStorageSupabase as erro:
+        if conexao:
+            try:
+                conexao.rollback()
+            except Error:
+                app.logger.exception("Falha ao reverter a transação do ponto.")
+        return jsonify({"erro": str(erro)}), 503
+
     except (Error, OSError):
         app.logger.exception("Falha ao cadastrar um ponto pela API.")
 
@@ -940,22 +1137,23 @@ def api_criar_ponto():
             except Error:
                 app.logger.exception("Falha ao reverter a transação do ponto.")
 
-        if imagem_criada and caminho_imagem and os.path.exists(caminho_imagem):
-            try:
-                os.remove(caminho_imagem)
-            except OSError:
-                app.logger.exception("Falha ao remover a imagem do ponto.")
+        if imagem_criada and nome_imagem:
+            _remover_imagem_remota(
+                nome_imagem,
+                "Falha ao compensar o upload remoto após erro no cadastro pela API."
+            )
+        if imagem_criada and caminho_imagem:
+            _remover_arquivo_local(
+                caminho_imagem,
+                "Falha ao remover a imagem local após erro no cadastro pela API."
+            )
 
         return jsonify({
             "erro": "Não foi possível cadastrar o destino."
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/pontos/<int:id>", methods=["GET"])
@@ -987,6 +1185,12 @@ def api_detalhes_ponto(id):
               type: string
             foto:
               type: string
+            foto_url:
+              type: string
+              nullable: true
+            foto_fallback_url:
+              type: string
+              nullable: true
             estado:
               type: string
             cidade:
@@ -1040,7 +1244,7 @@ def api_detalhes_ponto(id):
 
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
 
         cursor.execute("""
             SELECT
@@ -1052,7 +1256,7 @@ def api_detalhes_ponto(id):
                 p.cidade,
                 p.latitude,
                 p.longitude,
-                GROUP_CONCAT(c.nome SEPARATOR ', ') AS categoria
+                STRING_AGG(c.nome, ', ') AS categoria
             FROM pontos_turisticos p
             LEFT JOIN ponto_categoria pc
                 ON p.id = pc.ponto_id
@@ -1104,6 +1308,7 @@ def api_detalhes_ponto(id):
 
         destino["latitude"] = float(destino["latitude"])
         destino["longitude"] = float(destino["longitude"])
+        _adicionar_urls_foto(destino)
         destino["resumo_avaliacoes"] = resumo_avaliacoes
         destino["avaliacoes"] = avaliacoes
 
@@ -1116,11 +1321,7 @@ def api_detalhes_ponto(id):
         }), 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/pontos/<int:id>", methods=["PUT", "PATCH"])
@@ -1218,7 +1419,7 @@ def api_atualizar_ponto(id):
     cursor = None
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
         cursor.execute(
             """
             SELECT usuario_id, nome, descricao, uf, cidade, codigo_ibge,
@@ -1325,7 +1526,7 @@ def api_atualizar_ponto(id):
             )
         conexao.commit()
         return jsonify({"id": id, "status": "Pendente"}), 200
-    except IntegrityError:
+    except (UniqueViolation, ForeignKeyViolation):
         if conexao:
             conexao.rollback()
         return jsonify({"erro": "A alteração conflita com os dados existentes."}), 409
@@ -1335,10 +1536,7 @@ def api_atualizar_ponto(id):
             conexao.rollback()
         return jsonify({"erro": "Não foi possível atualizar o ponto."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/pontos/<int:id>", methods=["DELETE"])
@@ -1384,16 +1582,11 @@ def api_excluir_ponto(id):
         registro = cursor.fetchone()
         if not registro:
             return jsonify({"erro": "Ponto não encontrado."}), 404
+        nome_imagem = registro[0]
         cursor.execute("DELETE FROM pontos_turisticos WHERE id = %s", (id,))
         conexao.commit()
 
-        nome_imagem = os.path.basename(registro[0])
-        caminho_imagem = os.path.join(app.config["UPLOAD_FOLDER"], nome_imagem)
-        if os.path.isfile(caminho_imagem):
-            try:
-                os.remove(caminho_imagem)
-            except OSError:
-                app.logger.exception("Ponto excluído, mas falhou a remoção da imagem.")
+        _remover_imagem_remota_se_nao_referenciada(cursor, nome_imagem)
         return "", 204
     except Error:
         app.logger.exception("Falha ao excluir o ponto pela API.")
@@ -1401,10 +1594,7 @@ def api_excluir_ponto(id):
             conexao.rollback()
         return jsonify({"erro": "Não foi possível excluir o ponto."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/categorias", methods=["GET"])
@@ -1422,17 +1612,14 @@ def api_categorias():
     cursor = None
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
         cursor.execute("SELECT id, nome FROM categorias ORDER BY nome")
         return jsonify(cursor.fetchall()), 200
     except Error:
         app.logger.exception("Falha ao consultar categorias.")
         return jsonify({"erro": "Não foi possível consultar as categorias."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/categorias", methods=["POST"])
@@ -1486,11 +1673,14 @@ def api_criar_categoria():
     try:
         conexao = conectar()
         cursor = conexao.cursor()
-        cursor.execute("INSERT INTO categorias (nome) VALUES (%s)", (nome.strip(),))
-        categoria_id = cursor.lastrowid
+        cursor.execute(
+            "INSERT INTO categorias (nome) VALUES (%s) RETURNING id",
+            (nome.strip(),)
+        )
+        categoria_id = cursor.fetchone()[0]
         conexao.commit()
         return jsonify({"id": categoria_id, "nome": nome.strip()}), 201
-    except IntegrityError:
+    except UniqueViolation:
         if conexao:
             conexao.rollback()
         return jsonify({"erro": "Esta categoria já existe."}), 409
@@ -1500,10 +1690,7 @@ def api_criar_categoria():
             conexao.rollback()
         return jsonify({"erro": "Não foi possível criar a categoria."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/categorias/<int:id>", methods=["GET"])
@@ -1526,7 +1713,7 @@ def api_detalhes_categoria(id):
     cursor = None
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
         cursor.execute("SELECT id, nome FROM categorias WHERE id = %s", (id,))
         categoria = cursor.fetchone()
         if not categoria:
@@ -1536,10 +1723,7 @@ def api_detalhes_categoria(id):
         app.logger.exception("Falha ao consultar categoria.")
         return jsonify({"erro": "Não foi possível consultar a categoria."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 @app.route("/api/categorias/<int:id>", methods=["PUT", "PATCH", "DELETE"])
@@ -1590,7 +1774,7 @@ def api_manter_categoria(id):
     cursor = None
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
         cursor.execute("SELECT id, nome FROM categorias WHERE id = %s", (id,))
         categoria = cursor.fetchone()
         if not categoria:
@@ -1621,7 +1805,7 @@ def api_manter_categoria(id):
         cursor.execute("UPDATE categorias SET nome = %s WHERE id = %s", (nome.strip(), id))
         conexao.commit()
         return jsonify({"id": id, "nome": nome.strip()}), 200
-    except IntegrityError:
+    except (UniqueViolation, ForeignKeyViolation):
         if conexao:
             conexao.rollback()
         return jsonify({"erro": "Esta categoria já existe ou não pode ser removida."}), 409
@@ -1631,10 +1815,7 @@ def api_manter_categoria(id):
             conexao.rollback()
         return jsonify({"erro": "Não foi possível concluir a operação da categoria."}), 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # EXPLORAR DESTINOS
@@ -1648,7 +1829,7 @@ def explorar():
 
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
 
         cursor.execute("""
             SELECT
@@ -1660,7 +1841,7 @@ def explorar():
                 p.cidade,
                 p.latitude,
                 p.longitude,
-                GROUP_CONCAT(DISTINCT c.nome SEPARATOR ', ') AS categoria,
+                STRING_AGG(DISTINCT c.nome, ', ') AS categoria,
                 MAX(COALESCE(av.media_estrelas, 0)) AS media_estrelas,
                 MAX(COALESCE(av.total_avaliacoes, 0)) AS total_avaliacoes,
                 p.criado_em
@@ -1686,6 +1867,7 @@ def explorar():
             ponto["latitude"] = float(ponto["latitude"])
             ponto["longitude"] = float(ponto["longitude"])
             ponto["media_estrelas"] = float(ponto["media_estrelas"])
+            _adicionar_urls_foto(ponto)
 
         cursor.execute("SELECT id, nome FROM categorias ORDER BY nome")
         categorias = cursor.fetchall()
@@ -1697,11 +1879,7 @@ def explorar():
         )
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # LOGIN
@@ -1722,7 +1900,7 @@ def login():
 
         try:
             conexao = conectar()
-            cursor = conexao.cursor(dictionary=True)
+            cursor = conexao.cursor(row_factory=dict_row)
 
             cursor.execute(
                 """
@@ -1748,11 +1926,7 @@ def login():
             return "E-mail ou senha incorretos!", 401
 
         finally:
-            if cursor:
-                cursor.close()
-
-            if conexao and conexao.is_connected():
-                conexao.close()
+            _fechar_cursor_conexao(cursor, conexao)
 
     return render_template("login.html")
 
@@ -1802,15 +1976,11 @@ def cadastro():
 
             return redirect(url_for("login"))
 
-        except IntegrityError:
+        except UniqueViolation:
             return "Este e-mail já está cadastrado!", 409
 
         finally:
-            if cursor:
-                cursor.close()
-
-            if conexao and conexao.is_connected():
-                conexao.close()
+            _fechar_cursor_conexao(cursor, conexao)
 
     return render_template("cadastro.html")
 
@@ -1903,6 +2073,8 @@ def cadastrar_ponto():
             nome_imagem, caminho_imagem = salvar_imagem(imagem)
         except ValueError as erro:
             return str(erro), 400
+        except ErroStorageSupabase as erro:
+            return str(erro), 503
         except OSError:
             app.logger.exception("Falha ao salvar a imagem do formulário.")
             return "Não foi possível salvar a imagem do destino.", 500
@@ -1928,14 +2100,14 @@ def cadastrar_ponto():
             resultado_categoria = cursor.fetchone()
 
             if not resultado_categoria:
-
-                os.remove(
-                    os.path.join(
-                        app.config["UPLOAD_FOLDER"],
-                        nome_imagem
-                    )
+                _remover_imagem_remota(
+                    nome_imagem,
+                    "Falha ao compensar o upload remoto de categoria inexistente."
                 )
-
+                _remover_arquivo_local(
+                    caminho_imagem,
+                    "Falha ao remover a imagem local de categoria inexistente."
+                )
                 return "Categoria não encontrada!", 400
 
             categoria_id = resultado_categoria[0]
@@ -1957,6 +2129,7 @@ def cadastrar_ponto():
                     status
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'Pendente')
+                RETURNING id
                 """,
                 (
                     session["usuario_id"],
@@ -1971,7 +2144,7 @@ def cadastrar_ponto():
                 )
             )
 
-            ponto_id = cursor.lastrowid
+            ponto_id = cursor.fetchone()[0]
 
             # RELACIONA O PONTO COM A CATEGORIA
 
@@ -1999,28 +2172,27 @@ def cadastrar_ponto():
                 except Error:
                     app.logger.exception("Falha ao reverter o cadastro do ponto.")
 
-            if os.path.exists(caminho_imagem):
-                try:
-                    os.remove(caminho_imagem)
-                except OSError:
-                    app.logger.exception("Falha ao remover a imagem do ponto.")
+            _remover_imagem_remota(
+                nome_imagem,
+                "Falha ao compensar o upload remoto após erro no cadastro pelo formulário."
+            )
+            _remover_arquivo_local(
+                caminho_imagem,
+                "Falha ao remover a imagem local após erro no cadastro pelo formulário."
+            )
 
             app.logger.exception("Falha ao cadastrar um ponto pelo formulário.")
 
             return "Não foi possível cadastrar o destino. Tente novamente.", 500
 
         finally:
-            if cursor:
-                cursor.close()
-
-            if conexao and conexao.is_connected():
-                conexao.close()
+            _fechar_cursor_conexao(cursor, conexao)
 
     conexao = None
     cursor = None
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
         cursor.execute("SELECT id, nome FROM categorias ORDER BY nome")
         categorias = cursor.fetchall()
         return render_template(
@@ -2031,10 +2203,7 @@ def cadastrar_ponto():
         app.logger.exception("Falha ao carregar categorias do formulário.")
         return "Não foi possível carregar o formulário. Tente novamente.", 500
     finally:
-        if cursor:
-            cursor.close()
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # PAINEL DO ADMINISTRADOR
@@ -2053,7 +2222,7 @@ def admin():
 
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
 
         cursor.execute("""
             SELECT
@@ -2072,6 +2241,8 @@ def admin():
         """)
 
         pontos = cursor.fetchall()
+        for ponto in pontos:
+            _adicionar_urls_foto(ponto)
 
         cursor.execute("""
             SELECT
@@ -2098,11 +2269,7 @@ def admin():
         )
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # EXCLUIR AVALIAÇÃO
@@ -2146,11 +2313,7 @@ def excluir_avaliacao(id):
         return "Não foi possível excluir a avaliação.", 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # APROVAR DESTINO
@@ -2188,11 +2351,7 @@ def aprovar_destino(id):
         return redirect(url_for("admin"))
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # REJEITAR DESTINO
@@ -2234,11 +2393,7 @@ def rejeitar_destino(id):
         return redirect(url_for("admin"))
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # EXCLUIR DESTINO
@@ -2282,21 +2437,7 @@ def excluir_destino(id):
         )
 
         conexao.commit()
-
-        # EXCLUI A IMAGEM DA PASTA
-
-        caminho_imagem = os.path.join(
-            app.config["UPLOAD_FOLDER"],
-            os.path.basename(nome_imagem)
-        )
-
-        if os.path.exists(caminho_imagem):
-            try:
-                os.remove(caminho_imagem)
-            except OSError:
-                app.logger.exception(
-                    "Destino excluído, mas falhou a remoção da imagem."
-                )
+        _remover_imagem_remota_se_nao_referenciada(cursor, nome_imagem)
 
         return redirect(url_for("admin"))
 
@@ -2308,11 +2449,7 @@ def excluir_destino(id):
         return "Não foi possível excluir o destino.", 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 
@@ -2326,7 +2463,7 @@ def detalhes(id):
 
     try:
         conexao = conectar()
-        cursor = conexao.cursor(dictionary=True)
+        cursor = conexao.cursor(row_factory=dict_row)
 
         # BUSCA AS INFORMAÇÕES DO DESTINO
 
@@ -2340,7 +2477,7 @@ def detalhes(id):
                 p.cidade,
                 p.latitude,
                 p.longitude,
-                GROUP_CONCAT(c.nome SEPARATOR ', ') AS categoria
+                STRING_AGG(c.nome, ', ') AS categoria
             FROM pontos_turisticos p
             LEFT JOIN ponto_categoria pc
                 ON p.id = pc.ponto_id
@@ -2356,6 +2493,8 @@ def detalhes(id):
         if not destino:
             return "Destino não encontrado!", 404
 
+        _adicionar_urls_foto(destino)
+
         # BUSCA A MÉDIA DAS AVALIAÇÕES
 
         cursor.execute("""
@@ -2367,6 +2506,9 @@ def detalhes(id):
         """, (id,))
 
         resumo_avaliacoes = cursor.fetchone()
+        resumo_avaliacoes["media_estrelas"] = float(
+            resumo_avaliacoes["media_estrelas"]
+        )
 
         # BUSCA OS COMENTÁRIOS
 
@@ -2410,11 +2552,7 @@ def detalhes(id):
         )
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # CADASTRAR AVALIAÇÃO
@@ -2480,7 +2618,7 @@ def avaliar_destino(id):
 
         return redirect(url_for("detalhes", id=id))
 
-    except IntegrityError:
+    except UniqueViolation:
         return "Você já avaliou este destino!", 409
 
     except Error:
@@ -2490,11 +2628,7 @@ def avaliar_destino(id):
         return "Não foi possível registrar sua avaliação.", 500
 
     finally:
-        if cursor:
-            cursor.close()
-
-        if conexao and conexao.is_connected():
-            conexao.close()
+        _fechar_cursor_conexao(cursor, conexao)
 
 
 # INICIAR SERVIDOR

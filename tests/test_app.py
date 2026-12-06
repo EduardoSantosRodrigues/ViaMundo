@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 from PIL import Image
+from psycopg.errors import UniqueViolation
 from werkzeug.datastructures import FileStorage
 from werkzeug.security import check_password_hash
 
@@ -15,7 +16,6 @@ class FakeCursor:
         self.rows = rows or []
         self.query = ""
         self.params = ()
-        self.lastrowid = 1
 
     def execute(self, query, params=()):
         self.query = query
@@ -35,21 +35,67 @@ class FakeConnection:
     def __init__(self, rows=None):
         self.fake_cursor = FakeCursor(rows)
         self.committed = False
+        self.closed = False
+        self.rolled_back = False
 
-    def cursor(self, dictionary=False):
+    def cursor(self, row_factory=None):
         return self.fake_cursor
 
     def commit(self):
         self.committed = True
 
     def rollback(self):
-        pass
-
-    def is_connected(self):
-        return True
+        self.rolled_back = True
 
     def close(self):
-        pass
+        self.closed = True
+
+
+class FakeStorageBucket:
+    def __init__(self):
+        self.uploads = []
+        self.removed = []
+        self.removal_after_commit = []
+        self.fail_upload = False
+        self.fail_remove = False
+        self.connection = None
+
+    def upload(self, path, file, file_options=None):
+        if self.fail_upload:
+            raise RuntimeError("Storage upload failed")
+        self.uploads.append({
+            "path": path,
+            "file": file,
+            "file_options": file_options,
+        })
+        return {"Key": path}
+
+    def get_public_url(self, path):
+        return f"https://storage.example/public/{path}"
+
+    def remove(self, paths):
+        if self.fail_remove:
+            raise RuntimeError("Storage removal failed")
+        self.removed.extend(paths)
+        self.removal_after_commit.append(
+            self.connection.committed if self.connection else None
+        )
+        return [{"name": path} for path in paths]
+
+
+class FakeStorage:
+    def __init__(self, bucket):
+        self.bucket = bucket
+        self.requested_bucket = None
+
+    def from_(self, bucket_name):
+        self.requested_bucket = bucket_name
+        return self.bucket
+
+
+class FakeSupabase:
+    def __init__(self, bucket):
+        self.storage = FakeStorage(bucket)
 
 
 class UploadCursor(FakeCursor):
@@ -63,13 +109,13 @@ class UploadCursor(FakeCursor):
         if query.strip().startswith("SELECT id") and "FROM categorias" in query:
             self.rows = [(3,)]
         elif query.strip().startswith("INSERT INTO pontos_turisticos"):
-            self.lastrowid = 41
+            self.rows = [(41,)]
 
 
 class UploadConnection(FakeConnection):
     def __init__(self):
+        super().__init__()
         self.fake_cursor = UploadCursor()
-        self.committed = False
 
 
 class DetailCursor(FakeCursor):
@@ -115,8 +161,8 @@ class DetailCursor(FakeCursor):
 
 class DetailConnection(FakeConnection):
     def __init__(self):
+        super().__init__()
         self.fake_cursor = DetailCursor()
-        self.committed = False
 
 
 class RatingCursor(FakeCursor):
@@ -130,17 +176,15 @@ class RatingCursor(FakeCursor):
         if consulta.startswith("SELECT id FROM pontos_turisticos"):
             self.rows = [(6,)]
         elif consulta.startswith("INSERT INTO avaliacoes") and self.duplicate:
-            from mysql.connector import IntegrityError
-
-            raise IntegrityError("Duplicate review", errno=1062)
+            raise UniqueViolation("Duplicate review")
         else:
             self.rows = []
 
 
 class RatingConnection(FakeConnection):
     def __init__(self, duplicate=False):
+        super().__init__()
         self.fake_cursor = RatingCursor(duplicate=duplicate)
-        self.committed = False
 
 
 class CategoryCursor(FakeCursor):
@@ -158,9 +202,8 @@ class CategoryCursor(FakeCursor):
         elif consulta.startswith("SELECT 1 FROM ponto_categoria"):
             self.rows = []
         elif consulta.startswith("INSERT INTO categorias"):
-            self.lastrowid = 4
+            self.rows = [(4,)]
             self.category = {"id": 4, "nome": params[0]}
-            self.rows = []
         elif consulta.startswith("UPDATE categorias SET nome"):
             self.category["nome"] = params[0]
             self.rows = []
@@ -171,8 +214,8 @@ class CategoryCursor(FakeCursor):
 
 class CategoryConnection(FakeConnection):
     def __init__(self):
+        super().__init__()
         self.fake_cursor = CategoryCursor()
-        self.committed = False
 
 
 class PointUpdateCursor(FakeCursor):
@@ -205,23 +248,43 @@ class PointUpdateCursor(FakeCursor):
 
 class PointUpdateConnection(FakeConnection):
     def __init__(self):
+        super().__init__()
         self.fake_cursor = PointUpdateCursor()
-        self.committed = False
 
 
 class PointDeleteCursor(FakeCursor):
+    def __init__(self, shared_reference=False):
+        super().__init__()
+        self.shared_reference = shared_reference
+
     def execute(self, query, params=()):
         super().execute(query, params)
-        if "SELECT foto FROM pontos_turisticos" in query:
+        consulta = " ".join(query.split())
+        if consulta.startswith("SELECT foto FROM pontos_turisticos"):
             self.rows = [("foto-teste.png",)]
+        elif consulta.startswith("SELECT 1 FROM pontos_turisticos WHERE foto"):
+            self.rows = [("outro ponto",)] if self.shared_reference else []
         else:
             self.rows = []
 
 
 class PointDeleteConnection(FakeConnection):
+    def __init__(self, shared_reference=False):
+        super().__init__()
+        self.fake_cursor = PointDeleteCursor(shared_reference=shared_reference)
+
+
+class FailingUploadCursor(UploadCursor):
+    def execute(self, query, params=()):
+        if query.strip().startswith("INSERT INTO ponto_categoria"):
+            raise UniqueViolation("Failed relationship insert")
+        super().execute(query, params)
+
+
+class FailingUploadConnection(UploadConnection):
     def __init__(self):
-        self.fake_cursor = PointDeleteCursor()
-        self.committed = False
+        super().__init__()
+        self.fake_cursor = FailingUploadCursor()
 
 
 class ReviewAdminCursor(FakeCursor):
@@ -249,8 +312,8 @@ class ReviewAdminCursor(FakeCursor):
 
 class ReviewAdminConnection(FakeConnection):
     def __init__(self, review_exists=True):
+        super().__init__()
         self.fake_cursor = ReviewAdminCursor(review_exists=review_exists)
-        self.committed = False
 
 
 class UserStoreConnection:
@@ -258,8 +321,9 @@ class UserStoreConnection:
         self.users = {}
         self.next_id = 1
         self.current_cursor = None
+        self.closed = False
 
-    def cursor(self, dictionary=False):
+    def cursor(self, row_factory=None):
         self.current_cursor = UserStoreCursor(self)
         return self.current_cursor
 
@@ -269,11 +333,8 @@ class UserStoreConnection:
     def rollback(self):
         pass
 
-    def is_connected(self):
-        return True
-
     def close(self):
-        pass
+        self.closed = True
 
 
 class UserStoreCursor:
@@ -287,9 +348,7 @@ class UserStoreCursor:
         elif query.strip().startswith("INSERT INTO usuarios"):
             nome, email, senha_hash = params
             if email in self.connection.users:
-                from mysql.connector import IntegrityError
-
-                raise IntegrityError("Duplicated email", errno=1062)
+                raise UniqueViolation("Duplicated email")
             self.connection.users[email] = {
                 "id": self.connection.next_id,
                 "nome": nome,
@@ -307,7 +366,19 @@ class UserStoreCursor:
 
 
 @pytest.fixture
-def client():
+def supabase_bucket(monkeypatch):
+    bucket = FakeStorageBucket()
+    monkeypatch.setitem(
+        viamundo.app.extensions,
+        "supabase",
+        FakeSupabase(bucket)
+    )
+    return bucket
+
+
+@pytest.fixture
+def client(supabase_bucket):
+    _ = supabase_bucket
     viamundo.app.config.update(
         TESTING=True,
         WTF_CSRF_ENABLED=False,
@@ -334,6 +405,48 @@ def test_public_smoke_pages_and_status(client, monkeypatch):
     status = client.get("/api/status")
     assert status.status_code == 200
     assert status.get_json()["projeto"] == "ViaMundo"
+
+
+def test_home_and_explore_expose_public_and_local_image_urls(
+    client,
+    monkeypatch
+):
+    ponto = {
+        "id": 8,
+        "nome": "Destino teste",
+        "descricao": "Descricao",
+        "foto": "foto.png",
+        "uf": "SP",
+        "estado": "SP",
+        "cidade": "Sao Paulo",
+        "latitude": -23.5,
+        "longitude": -46.6,
+        "categoria": "Natureza",
+        "media_estrelas": 4,
+        "total_avaliacoes": 1,
+    }
+
+    monkeypatch.setattr(
+        viamundo,
+        "conectar",
+        lambda: FakeConnection([ponto.copy()])
+    )
+    home = client.get("/")
+    assert home.status_code == 200
+    assert b"https://storage.example/public/foto.png" in home.data
+    assert b"/static/uploads/foto.png" in home.data
+
+    monkeypatch.setattr(
+        viamundo,
+        "conectar",
+        lambda: FakeConnection([ponto.copy()])
+    )
+    explore = client.get("/explorar")
+    assert explore.status_code == 200
+    assert b"foto_url" in explore.data
+    assert b"foto_fallback_url" in explore.data
+    assert b"https://storage.example/public/foto.png" in explore.data
+    assert b"/static/uploads/foto.png" in explore.data
 
 
 def test_admin_link_is_visible_only_to_administrators(client, monkeypatch):
@@ -438,13 +551,26 @@ def test_public_api_filters_and_aggregated_ratings(client, monkeypatch):
     assert result["media_estrelas"] == 4.5
     assert result["total_avaliacoes"] == 2
     assert connection.fake_cursor.params == (
-        "Aprovado", "RJ", "Rio de Janeiro", "%Cristo%", "Cultura", 10, 20
+        "Aprovado",
+        "RJ",
+        "Rio de Janeiro",
+        "áàâãäåçéèêëíìîïñóòôõöúùûüýÿ",
+        "aaaaaaceeeeiiiinooooouuuuyy",
+        "%Cristo%",
+        "áàâãäåçéèêëíìîïñóòôõöúùûüýÿ",
+        "aaaaaaceeeeiiiinooooouuuuyy",
+        "Cultura",
+        10,
+        20
     )
     assert "GROUP BY ponto_id" in connection.fake_cursor.query
     assert "EXISTS (SELECT 1 FROM ponto_categoria" in connection.fake_cursor.query
 
 
-def test_approved_destination_details_show_map_and_reviews(client, monkeypatch):
+def test_approved_destination_details_show_map_and_reviews(
+    client,
+    monkeypatch
+):
     connection = DetailConnection()
     monkeypatch.setattr(viamundo, "conectar", lambda: connection)
 
@@ -454,14 +580,28 @@ def test_approved_destination_details_show_map_and_reviews(client, monkeypatch):
     assert b"Destino aprovado" in page.data
     assert b"Viajante" in page.data
     assert b"1" in page.data
+    assert b"https://storage.example/public/destino.png" in page.data
+    assert b'data-fallback-src="/static/uploads/destino.png"' in page.data
 
     api_detail = client.get("/api/pontos/44")
     assert api_detail.status_code == 200
     assert api_detail.get_json()["resumo_avaliacoes"]["media_estrelas"] == 4.0
     assert api_detail.get_json()["avaliacoes"][0]["nome_usuario"] == "Viajante"
+    assert api_detail.get_json()["foto"] == "destino.png"
+    assert api_detail.get_json()["foto_url"] == (
+        "https://storage.example/public/destino.png"
+    )
+    assert api_detail.get_json()["foto_fallback_url"] == (
+        "/static/uploads/destino.png"
+    )
 
 
-def test_point_owner_can_edit_and_admin_can_delete(client, monkeypatch, tmp_path):
+def test_point_owner_can_edit_and_admin_can_delete(
+    client,
+    monkeypatch,
+    tmp_path,
+    supabase_bucket
+):
     update_connection = PointUpdateConnection()
     monkeypatch.setattr(viamundo, "conectar", lambda: update_connection)
     with client.session_transaction() as session:
@@ -495,6 +635,7 @@ def test_point_owner_can_edit_and_admin_can_delete(client, monkeypatch, tmp_path
     image_path.write_bytes(b"placeholder")
     monkeypatch.setitem(viamundo.app.config, "UPLOAD_FOLDER", str(upload_folder))
     delete_connection = PointDeleteConnection()
+    supabase_bucket.connection = delete_connection
     monkeypatch.setattr(viamundo, "conectar", lambda: delete_connection)
     with client.session_transaction() as session:
         session["usuario_id"] = 1
@@ -503,7 +644,37 @@ def test_point_owner_can_edit_and_admin_can_delete(client, monkeypatch, tmp_path
     deleted = client.delete("/api/pontos/3")
     assert deleted.status_code == 204
     assert delete_connection.committed
-    assert not image_path.exists()
+    assert image_path.exists()
+    assert supabase_bucket.removed == ["foto-teste.png"]
+    assert supabase_bucket.removal_after_commit == [True]
+
+
+def test_admin_delete_keeps_shared_remote_image_and_local_fallback(
+    client,
+    monkeypatch,
+    tmp_path,
+    supabase_bucket
+):
+    upload_folder = tmp_path / "uploads"
+    upload_folder.mkdir()
+    image_path = upload_folder / "foto-teste.png"
+    image_path.write_bytes(b"placeholder")
+    monkeypatch.setitem(viamundo.app.config, "UPLOAD_FOLDER", str(upload_folder))
+
+    connection = PointDeleteConnection(shared_reference=True)
+    supabase_bucket.connection = connection
+    monkeypatch.setattr(viamundo, "conectar", lambda: connection)
+
+    with client.session_transaction() as session:
+        session["usuario_id"] = 1
+        session["usuario_perfil"] = "administrador"
+
+    deleted = client.post("/admin/excluir/3")
+
+    assert deleted.status_code == 302
+    assert connection.committed
+    assert image_path.exists()
+    assert supabase_bucket.removed == []
 
 
 def test_categories_have_admin_crud_and_public_reads(client, monkeypatch):
@@ -545,7 +716,8 @@ def test_invalid_api_filters_fail_before_database_access(client, monkeypatch):
 def test_web_point_upload_uses_validated_image_and_ibge_code(
     client,
     monkeypatch,
-    tmp_path
+    tmp_path,
+    supabase_bucket
 ):
     connection = UploadConnection()
     monkeypatch.setattr(viamundo, "conectar", lambda: connection)
@@ -589,12 +761,24 @@ def test_web_point_upload_uses_validated_image_and_ibge_code(
     assert "codigo_ibge" in insert
     assert 3550308 in params
     assert len(list(tmp_path.iterdir())) == 1
+    assert len(supabase_bucket.uploads) == 1
+    uploaded_image = supabase_bucket.uploads[0]
+    assert uploaded_image["path"] == params[3]
+    assert uploaded_image["file"] == image_bytes("PNG")
+    assert uploaded_image["file_options"] == {
+        "content-type": "image/png",
+        "upsert": "false",
+    }
+    assert viamundo.app.extensions["supabase"].storage.requested_bucket == (
+        "viamundo-fotos"
+    )
 
 
 def test_api_point_upload_creates_pending_point_with_base64_image(
     client,
     monkeypatch,
-    tmp_path
+    tmp_path,
+    supabase_bucket
 ):
     connection = UploadConnection()
     monkeypatch.setattr(viamundo, "conectar", lambda: connection)
@@ -624,6 +808,127 @@ def test_api_point_upload_creates_pending_point_with_base64_image(
     assert response.get_json()["status"] == "Pendente"
     assert connection.committed
     assert len(list(tmp_path.iterdir())) == 1
+    assert len(supabase_bucket.uploads) == 1
+    uploaded_image = supabase_bucket.uploads[0]
+    assert uploaded_image["path"] == connection.fake_cursor.queries[1][1][3]
+    assert uploaded_image["file"] == image
+    assert uploaded_image["file_options"] == {
+        "content-type": "image/png",
+        "upsert": "false",
+    }
+
+
+def test_web_upload_without_storage_does_not_create_local_or_database_data(
+    client,
+    monkeypatch,
+    tmp_path
+):
+    monkeypatch.setitem(viamundo.app.extensions, "supabase", None)
+    monkeypatch.setitem(viamundo.app.config, "UPLOAD_FOLDER", str(tmp_path))
+    monkeypatch.setattr(
+        viamundo,
+        "conectar",
+        lambda: pytest.fail("Sem Storage, o formulário não deve acessar o banco.")
+    )
+    with client.session_transaction() as session:
+        session["usuario_id"] = 5
+        session["usuario_perfil"] = "usuario"
+
+    response = client.post(
+        "/cadastrar-ponto",
+        data={
+            "nome": "Parque de teste",
+            "descricao": "Descricao",
+            "categoria": "Natureza",
+            "estado": "SP",
+            "cidade": "Sao Paulo",
+            "latitude": "-23.5",
+            "longitude": "-46.6",
+            "imagem": (io.BytesIO(image_bytes("PNG")), "parque.png")
+        },
+        content_type="multipart/form-data"
+    )
+
+    assert response.status_code == 503
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_api_storage_failure_rolls_back_without_creating_point(
+    client,
+    monkeypatch,
+    tmp_path,
+    supabase_bucket
+):
+    connection = UploadConnection()
+    monkeypatch.setattr(viamundo, "conectar", lambda: connection)
+    monkeypatch.setitem(viamundo.app.config, "UPLOAD_FOLDER", str(tmp_path))
+    supabase_bucket.fail_upload = True
+    with client.session_transaction() as session:
+        session["usuario_id"] = 7
+        session["usuario_perfil"] = "usuario"
+
+    image = image_bytes("PNG")
+    response = client.post(
+        "/api/pontos",
+        json={
+            "nome": "Ponto da API",
+            "descricao": "Cadastro pela API",
+            "categoria": "Natureza",
+            "uf": "SP",
+            "cidade": "Sao Paulo",
+            "latitude": -23.5,
+            "longitude": -46.6,
+            "imagem": base64.b64encode(image).decode("ascii"),
+            "tipo_imagem": "image/png"
+        }
+    )
+
+    assert response.status_code == 503
+    assert connection.rolled_back
+    assert not any(
+        query.strip().startswith("INSERT INTO pontos_turisticos")
+        for query, _ in connection.fake_cursor.queries
+    )
+    assert list(tmp_path.iterdir()) == []
+    assert supabase_bucket.uploads == []
+
+
+def test_database_failure_compensates_remote_and_local_upload(
+    client,
+    monkeypatch,
+    tmp_path,
+    supabase_bucket
+):
+    connection = FailingUploadConnection()
+    supabase_bucket.connection = connection
+    monkeypatch.setattr(viamundo, "conectar", lambda: connection)
+    monkeypatch.setitem(viamundo.app.config, "UPLOAD_FOLDER", str(tmp_path))
+    with client.session_transaction() as session:
+        session["usuario_id"] = 7
+        session["usuario_perfil"] = "usuario"
+
+    image = image_bytes("PNG")
+    response = client.post(
+        "/api/pontos",
+        json={
+            "nome": "Ponto da API",
+            "descricao": "Cadastro pela API",
+            "categoria": "Natureza",
+            "uf": "SP",
+            "cidade": "Sao Paulo",
+            "latitude": -23.5,
+            "longitude": -46.6,
+            "imagem": base64.b64encode(image).decode("ascii"),
+            "tipo_imagem": "image/png"
+        }
+    )
+
+    assert response.status_code == 500
+    assert connection.rolled_back
+    assert len(supabase_bucket.uploads) == 1
+    assert supabase_bucket.removed == [supabase_bucket.uploads[0]["path"]]
+    assert supabase_bucket.removal_after_commit == [False]
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_point_update_rejects_another_users_record(client, monkeypatch):
@@ -823,7 +1128,8 @@ def test_valid_images_are_verified_and_saved_uniquely(
     extension,
     expected_extension,
     monkeypatch,
-    tmp_path
+    tmp_path,
+    supabase_bucket
 ):
     monkeypatch.setitem(viamundo.app.config, "UPLOAD_FOLDER", str(tmp_path))
     content = image_bytes(format_name)
@@ -839,6 +1145,15 @@ def test_valid_images_are_verified_and_saved_uniquely(
     assert detected_extension == expected_extension
     assert first_name.endswith(f".{expected_extension}")
     assert first_name != second_name
+    assert [upload["path"] for upload in supabase_bucket.uploads] == [
+        first_name,
+        second_name,
+    ]
+    assert all(
+        upload["file_options"]["content-type"]
+        == f"image/{'jpeg' if expected_extension == 'jpg' else expected_extension}"
+        for upload in supabase_bucket.uploads
+    )
     with open(first_path, "rb") as saved_image:
         assert saved_image.read() == content
 

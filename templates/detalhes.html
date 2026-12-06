@@ -86,7 +86,9 @@
 
         <div class="details-image">
             <img
-                src="{{ url_for('static', filename='uploads/' + destino.foto) }}"
+                src="{{ destino.foto_url or destino.foto_fallback_url }}"
+                data-fallback-src="{{ destino.foto_fallback_url or '' }}"
+                onerror="if (this.dataset.fallbackSrc && this.dataset.fallbackAttempted !== 'true') { this.dataset.fallbackAttempted = 'true'; this.src = this.dataset.fallbackSrc; }"
                 alt="{{ destino.nome }}"
         >
         </div>

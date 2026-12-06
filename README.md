@@ -19,20 +19,19 @@ O ViaMundo conecta visitantes e viajantes a destinos turísticos reais. Visitant
 
 ## Tecnologias
 
-Python, Flask, MySQL, MySQL Connector/Python, Flask-WTF/CSRF, Werkzeug, Pillow, Flasgger, HTML, CSS, JavaScript, Leaflet, OpenStreetMap e API de localidades do IBGE.
+Python, Flask, PostgreSQL hospedado no Supabase, Supabase Storage, Flask-WTF/CSRF, Werkzeug, Pillow, Flasgger, HTML, CSS, JavaScript, Leaflet, OpenStreetMap e API de localidades do IBGE.
 
 ## Estrutura
 
 ```text
 app.py                  Aplicação Flask, rotas web e API
-database.py             Conexão MySQL
-viamundo.sql            Criação do banco e tabelas iniciais
-migrations/              Migrações aditivas para bancos já existentes
+database.py             Conexão PostgreSQL via Psycopg
+viamundo_postgres.sql   Schema inicial para Supabase PostgreSQL
 templates/              Páginas Jinja/HTML
 static/css/             Estilos
 static/js/              Interações do frontend
 static/images/          Imagens estáticas de interface
-static/uploads/         Imagens submetidas pela comunidade (não versionar)
+static/uploads/         Cópias locais temporárias de imagens (não versionar)
 tests/                  Testes automatizados isolados
 requirements.txt        Dependências da aplicação e dos testes
 Procfile                Inicialização WSGI para Render
@@ -41,8 +40,7 @@ Procfile                Inicialização WSGI para Render
 ## Requisitos
 
 - Python 3.11 ou superior.
-- MySQL 8.0.16 ou superior (para aplicação efetiva das restrições `CHECK` do MySQL).
-- MySQL Client para executar o script SQL pela linha de comando.
+- Projeto Supabase com PostgreSQL e o bucket público `viamundo-fotos`.
 - Acesso à internet para IBGE, Leaflet/OpenStreetMap e geocodificação Nominatim opcional no cadastro.
 
 ## Instalação local (Windows / PowerShell)
@@ -63,29 +61,11 @@ Se a política do PowerShell impedir a ativação do ambiente, use o executável
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-## Banco de dados MySQL
+## PostgreSQL e Supabase Storage
 
-O script `viamundo.sql` cria o banco `viamundo`, as cinco tabelas principais, chaves estrangeiras, restrições de nota/coordenadas e índices de busca/avaliação, além das categorias iniciais. Execute uma única vez em um servidor vazio ou em que o banco ainda não exista; o script não apaga tabelas existentes.
+O banco PostgreSQL é hospedado no Supabase e acessado pelo backend com Psycopg. O arquivo `viamundo_postgres.sql` contém o schema inicial no schema `public`; ele não é executado automaticamente no deploy. Aplique-o apenas em um projeto Supabase ainda sem essas tabelas, após revisar o conteúdo. Ele usa `CREATE TABLE` sem `IF NOT EXISTS`, portanto não o execute novamente em um banco já provisionado.
 
-No Prompt de Comando (`cmd.exe`):
-
-```cmd
-mysql -u root -p < viamundo.sql
-```
-
-No PowerShell:
-
-```powershell
-cmd /c "mysql -u root -p < viamundo.sql"
-```
-
-Informe a senha do MySQL somente no prompt do cliente. O script utiliza `CREATE TABLE IF NOT EXISTS`; se as tabelas já existirem, ele não as altera nem migra. Faça backup antes de qualquer ajuste manual em banco existente.
-
-Para um banco `viamundo` que já existe, aplique a migração aditiva (cria somente índices ausentes; não apaga tabelas nem dados):
-
-```cmd
-mysql -u root -p viamundo < migrations\001_search_and_rating_indexes.sql
-```
+Crie no Supabase Storage o bucket público `viamundo-fotos`. O backend envia as imagens ao Storage e mantém cópias em `static/uploads` como fallback temporário. Essa pasta é ignorada pelo Git e o disco do Render não deve ser considerado persistente; as imagens necessárias após reinicializações devem existir no Storage.
 
 ## Variáveis de ambiente
 
@@ -99,20 +79,31 @@ if (-not (Test-Path .env)) {
 }
 ```
 
-Exemplo sem credenciais reais:
+Exemplo fictício, sem credenciais reais:
 
 ```dotenv
 APP_ENV=development
-SECRET_KEY=gere-um-valor-aleatorio-longo
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_USER=seu_usuario
-DB_PASSWORD=sua_senha
-DB_NAME=viamundo
-DB_SSL_CA=
+SECRET_KEY=replace-with-a-long-random-secret
+
+# No Render, prefira a connection string PostgreSQL do Supabase.
+# Se DATABASE_URL estiver vazia, configure as variáveis PG_* abaixo.
+DATABASE_URL=
+PG_HOST=your-project.pooler.supabase.com
+PG_PORT=5432
+PG_USER=postgres.your-project-ref
+PG_PASSWORD=replace-with-database-password
+PG_NAME=postgres
+PG_SSLMODE=require
+# Opcional; necessário se PG_SSLMODE=verify-full.
+PG_SSLROOTCERT=
+
+# Use a URL-base do projeto, sem /rest/v1 ou /storage/v1.
+SUPABASE_URL=https://your-project-ref.supabase.co
+# Chave somente do backend; nunca a exponha no navegador.
+SUPABASE_SECRET_KEY=replace-with-server-side-secret
 ```
 
-Gere uma chave de sessão com `python -c "import secrets; print(secrets.token_hex(32))"` e coloque o resultado no `.env`, sem publicá-lo. `APP_ENV=production` exige `SECRET_KEY` e `DB_SSL_CA`; em produção o cookie é configurado como `Secure`, `HttpOnly` e `SameSite=Lax`. Em desenvolvimento, `Secure` fica desativado para permitir HTTP local. Nunca versione `.env`.
+Gere uma chave de sessão forte com `python -c "import secrets; print(secrets.token_hex(32))"`. Não versione `.env`. No Render, configure as variáveis no painel do serviço. `APP_ENV=production` e `SECRET_KEY` são necessários para iniciar com segurança; configure também `DATABASE_URL` ou o conjunto `PG_*`, além de `SUPABASE_URL` e `SUPABASE_SECRET_KEY` para habilitar uploads. A conexão PostgreSQL usa SSL (`require` por padrão). Se escolher `verify-full`, forneça o certificado raiz: `DB_SSLROOTCERT` (ou `DB_SSL_CA`) com `DATABASE_URL`, ou `PG_SSLROOTCERT` com as variáveis `PG_*`.
 
 ## Executar
 
@@ -136,13 +127,13 @@ O servidor embutido é destinado somente ao desenvolvimento. Em produção, use 
 O cadastro público sempre cria o perfil `usuario`; não existe campo de perfil no formulário/API de cadastro. Para criar o primeiro administrador, registre normalmente uma conta e, com acesso administrativo ao banco, promova somente o e-mail conferido:
 
 ```sql
-UPDATE viamundo.usuarios
+UPDATE public.usuarios
 SET perfil = 'administrador'
 WHERE email = 'email-conferido@example.com'
   AND perfil = 'usuario';
 
 SELECT id, nome, email, perfil
-FROM viamundo.usuarios
+FROM public.usuarios
 WHERE email = 'email-conferido@example.com';
 ```
 
@@ -191,23 +182,23 @@ O Swagger em `/apidocs/` é a referência atual dos schemas, parâmetros, respos
 
 ## Testes
 
-Os testes usam mocks/cliente de teste e não devem conectar nem alterar o banco de desenvolvimento:
+Os testes usam mocks/cliente de teste e não devem conectar nem alterar o banco ou o Storage:
 
 ```powershell
 python -m pytest -q -p no:cacheprovider
 ```
 
-Os testes que dependem de MySQL real, credenciais, certificados Aiven, serviços IBGE/Nominatim ou navegador devem ser executados separadamente e reportados como dependências externas; não use os dados locais de produção/desenvolvimento como fixtures.
+Testes que dependam de PostgreSQL real, credenciais Supabase, serviços IBGE/Nominatim ou navegador devem ser executados separadamente; não use dados locais de produção/desenvolvimento como fixtures.
 
-## Deploy (Render + Aiven)
+## Deploy no Render
 
-O repositório contém `Procfile` para iniciar `gunicorn` na porta fornecida por `PORT`. No Render:
+O `Procfile` inicia o Gunicorn na porta fornecida pelo Render. Configure um Web Service conectado ao repositório:
 
-1. Configure o serviço como aplicação Python e use `pip install -r requirements.txt` no build.
-2. Use `gunicorn --bind 0.0.0.0:$PORT app:app` como start command (o `Procfile` já declara o mesmo).
-3. Configure `APP_ENV=production`, `SECRET_KEY` forte e as variáveis `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` e `DB_NAME` com valores do Aiven.
-4. Baixe o certificado CA do Aiven, disponibilize-o como arquivo secreto no serviço e configure `DB_SSL_CA` com o caminho desse arquivo.
-5. Execute `viamundo.sql` no banco Aiven antes de iniciar a aplicação; aplique a migração de índices acima se as tabelas já existirem. Restrinja acessos de rede do banco ao serviço/ambiente necessário.
-6. Valide login, CSRF, uploads, Swagger e conexão TLS no endereço gerado pela plataforma. O HTTPS é terminado pela plataforma; o cookie `Secure` está ativado em produção.
+1. Use `pip install -r requirements.txt` como comando de build.
+2. Deixe o Render usar o `Procfile` (`gunicorn --bind 0.0.0.0:$PORT app:app`) ou configure esse mesmo comando como start command.
+3. Configure no painel `APP_ENV=production`, `SECRET_KEY`, `SUPABASE_URL` e `SUPABASE_SECRET_KEY`.
+4. Configure `DATABASE_URL` com a connection string PostgreSQL do Supabase. Como alternativa, forneça `PG_HOST`, `PG_USER`, `PG_NAME` e `PG_PASSWORD`; `PG_PORT` é opcional e assume `5432`. Use SSL; o código usa `require` por padrão.
+5. Antes do primeiro uso, confirme que o schema PostgreSQL já foi provisionado no Supabase e que o bucket `viamundo-fotos` existe e é público. O deploy não executa scripts SQL nem cria o bucket.
+6. Valide login, CSRF, acesso ao banco, uploads, exibição de fotos e Swagger no endereço HTTPS fornecido pelo Render. O cookie `Secure` é ativado com `APP_ENV=production`.
 
-Nenhum deploy foi realizado e nenhuma URL de produção é presumida. Configure credenciais e certificados somente no painel seguro do provedor, não no código.
+Não coloque segredos no repositório. O Render fornece `PORT`; não é necessário defini-la manualmente. Nenhum deploy é realizado por estas instruções.
