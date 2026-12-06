@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cadastrar destino | ViaMundo</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cadastrar_ponto.css') }}">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <nav class="navbar">
+
+            <a href="/" class="logo">
+                <span class="logo-icon">✦</span>
+                ViaMundo
+            </a>
+
+            <div class="nav-links">
+                <a href="/explorar" class="back-link">Explorar destinos</a>
+                {% if session.get("usuario_id") and session.get("usuario_perfil") == "administrador" %}
+                    <a href="/admin" class="back-link">Admin</a>
+                {% endif %}
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="cadastro-ponto-container">
+
+        <section class="cadastro-ponto-heading">
+            <h1>Compartilhe um destino</h1>
+            <p>Conhece um lugar incrível? Ajude outras pessoas a descobrirem esse destino!</p>
+        </section>
+
+        <section class="cadastro-ponto-card">
+
+            <form id="form-ponto" method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="nome">Nome do ponto turístico</label>
+                    <input
+                        type="text"
+                        id="nome"
+                        name="nome"
+                        placeholder="Ex.: Parque Nacional"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="descricao">Descrição do destino</label>
+                    <textarea
+                        id="descricao"
+                        name="descricao"
+                        rows="5"
+                        maxlength="10000"
+                        placeholder="Conte um pouco sobre esse lugar..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="categoria">Categoria</label>
+                    <select id="categoria" name="categoria" required>
+                        <option value="">Selecione uma categoria</option>
+                        {% for categoria in categorias %}
+                            <option value="{{ categoria.nome }}">{{ categoria.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="imagem">Foto do destino</label>
+                    <input
+                        type="file"
+                        id="imagem"
+                        name="imagem"
+                        accept="image/png, image/jpeg, image/webp"
+                        required
+                    >
+                    <small>Envie uma imagem nos formatos JPG, PNG ou WEBP.</small>
+                </div>
+
+                <div class="form-row">
+
+                    <div class="form-group">
+                        <label for="estado">Estado</label>
+                        <select id="estado" name="estado" required>
+                            <option value="">Selecione o estado</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cidade">Cidade</label>
+                        <select id="cidade" name="cidade" required disabled>
+                            <option value="">Selecione primeiro o estado</option>
+                        </select>
+                    </div>
+
+                </div>
+                <input type="hidden" id="codigo_ibge" name="codigo_ibge">
+
+                <div class="form-group">
+                    <label>Localização no mapa</label>
+<p class="map-instruction">
+    Pesquise um lugar ou clique no mapa para marcar a localização.
+</p>
+
+<div class="pesquisa-localizacao">
+    <input
+        type="text"
+        id="pesquisa-local"
+        placeholder="Ex.: Cristo Redentor, Rio de Janeiro"
+    >
+
+    <button type="button" id="buscar-local">
+        Pesquisar
+    </button>
+</div>
+
+<div id="mapa-cadastro"></div>
+
+<div class="form-row">
+
+    <div class="form-group">
+        <label for="latitude">Latitude</label>
+        <input
+            type="number"
+            id="latitude"
+            name="latitude"
+            step="any"
+            min="-90"
+            max="90"
+            placeholder="Ex.: -23.550520"
+            required
+        >
+    </div>
+
+    <div class="form-group">
+        <label for="longitude">Longitude</label>
+        <input
+            type="number"
+            id="longitude"
+            name="longitude"
+            step="any"
+            min="-180"
+            max="180"
+            placeholder="Ex.: -46.633308"
+            required
+        >
+    </div>
+
+</div>
+                </div>
+
+                <button type="submit" class="cadastro-ponto-submit">
+                    Enviar ponto turístico
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+
+        <a href="/" class="logo footer-logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <p>Descubra o mundo, um destino de cada vez.</p>
+
+        <span class="copyright">
+            © 2026 ViaMundo. Todos os direitos reservados.
+        </span>
+
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/cadastrar_ponto.js') }}" defer></script>
+
+</body>
+</html>

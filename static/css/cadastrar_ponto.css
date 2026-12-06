@@ -1,0 +1,150 @@
+
+/* PÁGINA DE CADASTRO DE PONTO TURÍSTICO */
+
+.cadastro-ponto-container {
+    max-width: 1000px;
+    margin: auto;
+    padding: 55px 30px 80px;
+}
+
+.cadastro-ponto-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.cadastro-ponto-heading h1 {
+    color: #102D42;
+    font-size: 34px;
+    margin-bottom: 12px;
+}
+
+.cadastro-ponto-heading p {
+    color: #71828A;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.cadastro-ponto-card {
+    background: #FFFFFF;
+    padding: 40px;
+    border: 1px solid #E4ECEC;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px rgba(16, 45, 66, 0.05);
+}
+
+.cadastro-ponto-card .form-group {
+    margin-bottom: 25px;
+}
+
+.cadastro-ponto-card label {
+    display: block;
+    color: #193747;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.cadastro-ponto-card input,
+.cadastro-ponto-card select,
+.cadastro-ponto-card textarea {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #DCE5E5;
+    border-radius: 8px;
+    background: #FFFFFF;
+    color: #193747;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: .3s;
+}
+
+.cadastro-ponto-card input,
+.cadastro-ponto-card select {
+    height: 48px;
+}
+
+.cadastro-ponto-card textarea {
+    resize: vertical;
+    min-height: 120px;
+    line-height: 1.6;
+}
+
+.cadastro-ponto-card input:focus,
+.cadastro-ponto-card select:focus,
+.cadastro-ponto-card textarea:focus {
+    border-color: #168F85;
+    box-shadow: 0 0 0 3px rgba(22, 143, 133, 0.10);
+}
+
+.cadastro-ponto-card input[type="file"] {
+    padding: 10px;
+    cursor: pointer;
+}
+
+.cadastro-ponto-card small {
+    display: block;
+    color: #829198;
+    font-size: 12px;
+    margin-top: 9px;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.map-instruction {
+    color: #71828A;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+#mapa-cadastro {
+    width: 100%;
+    height: 350px;
+    border-radius: 10px;
+    border: 1px solid #DCE5E5;
+    background: #EAF0F0;
+}
+
+.cadastro-ponto-submit {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: 8px;
+    background: #168F85;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.cadastro-ponto-submit:hover {
+    background: #11766F;
+}
+
+@media (max-width: 650px) {
+    .cadastro-ponto-container {
+        padding: 40px 18px 60px;
+    }
+
+    .cadastro-ponto-heading h1 {
+        font-size: 28px;
+    }
+
+    .cadastro-ponto-card {
+        padding: 25px 20px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    #mapa-cadastro {
+        height: 280px;
+    }
+}

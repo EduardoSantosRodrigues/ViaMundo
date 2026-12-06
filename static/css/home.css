@@ -1,0 +1,235 @@
+﻿/* DESTAQUE PRINCIPAL */
+
+.hero {
+    min-height: 570px;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(10, 35, 51, 0.94),
+            rgba(10, 35, 51, 0.70),
+            rgba(10, 35, 51, 0.15)
+        ),
+        url("https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?q=85&w=1920")
+        center/cover no-repeat;
+
+    display: flex;
+    align-items: center;
+}
+
+.hero-content {
+    max-width: 1200px;
+    width: 100%;
+    margin: auto;
+    padding: 80px 30px;
+    color: white;
+}
+
+.hero-tag {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #53C5B3;
+}
+
+.hero h1 {
+    font-size: clamp(40px, 5vw, 64px);
+    line-height: 1.13;
+    margin: 23px 0;
+    max-width: 650px;
+}
+
+.hero h1 span {
+    color: #62D5C1;
+}
+
+.hero-content > p {
+    max-width: 540px;
+    color: #D2E0E5;
+    font-size: 16px;
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
+
+/* PESQUISA */
+
+.search-box {
+    max-width: 620px;
+    height: 65px;
+    padding: 8px 9px 8px 20px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    background: white;
+    border-radius: 10px;
+}
+
+.search-icon {
+    color: #168F85;
+    font-size: 27px;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    color: #193747;
+}
+
+.search-box button {
+    height: 48px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 7px;
+
+    background: #168F85;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.search-box button:hover {
+    background: #10736C;
+}
+
+.hero-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    margin-top: 25px;
+    color: #D2E0E5;
+    font-size: 12px;
+}
+
+
+/* DESTINOS */
+
+.destinations {
+    max-width: 1200px;
+    margin: auto;
+    padding: 90px 30px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-bottom: 35px;
+}
+
+.section-heading h2,
+.about h2 {
+    font-size: 32px;
+    color: #102D42;
+    margin: 13px 0;
+}
+
+.section-heading p {
+    color: #71828A;
+    font-size: 14px;
+}
+
+.see-all {
+    display: inline-block;
+    color: #168F85;
+    font-size: 14px;
+    font-weight: bold;
+    padding: 12px 20px;
+    border: 1px solid #168F85;
+    border-radius: 8px;
+    transition: 0.3s;
+}
+
+.see-all:hover {
+    background-color: #168F85;
+    color: white;
+}
+
+/* SOBRE O PROJETO */
+
+.about {
+    background-color: #102D42;
+    padding: 85px 30px;
+    text-align: center;
+}
+
+.about-content {
+    max-width: 700px;
+    margin: auto;
+}
+
+.about h2 {
+    color: white;
+    line-height: 1.4;
+}
+
+.about p {
+    color: #C1D2D9;
+    line-height: 1.8;
+    font-size: 14px;
+    margin: 20px 0 30px;
+}
+
+.about-button {
+    display: inline-block;
+    padding: 14px 25px;
+    background: #36AFA1;
+    color: white;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.about-button:hover {
+    background: #238C83;
+}
+
+@media (max-width: 768px) {
+
+    .hero {
+        min-height: 560px;
+        background-position: center;
+    }
+
+    .hero-content {
+        padding: 65px 22px;
+    }
+
+    .hero h1 {
+        font-size: 43px;
+    }
+
+    .search-box {
+        height: auto;
+        flex-wrap: wrap;
+    }
+
+    .search-box input {
+        width: 70%;
+    }
+
+    .search-box button {
+        width: 100%;
+    }
+
+    .section-heading {
+        align-items: start;
+        gap: 20px;
+        flex-direction: column;
+    }
+
+    .destinations {
+        padding: 65px 22px;
+    }
+
+    .about {
+        padding: 65px 22px;
+    }
+}
+

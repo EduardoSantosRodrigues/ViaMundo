@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Detalhes do destino | ViaMundo</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/detalhes.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+
+<body>
+
+<header class="header">
+    <nav class="navbar">
+
+        <a href="/" class="logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menu">
+            ☰
+        </button>
+
+        <ul class="nav-links" id="nav-links">
+            <li><a href="/">Início</a></li>
+            <li><a href="/explorar">Explorar</a></li>
+            <li><a href="/#destinos">Destinos</a></li>
+            <li><a href="/#sobre">Sobre nós</a></li>
+            {% if session.get("usuario_id") and session.get("usuario_perfil") == "administrador" %}
+                <li><a href="/admin">Admin</a></li>
+            {% endif %}
+        </ul>
+
+        <div class="account-area">
+
+            {% if session.get("usuario_id") %}
+
+                <a href="/cadastrar-ponto" class="add-destination-button">
+                    + Adicionar destino
+                </a>
+
+                <a href="/perfil" class="account-profile">
+                    <span class="profile-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21a8 8 0 0 1 16 0"></path>
+                        </svg>
+                    </span>
+
+                    <span class="account-name">
+                        {{ session.get("usuario_nome") }}
+                    </span>
+                </a>
+
+                <form action="/sair" method="POST" class="logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="logout-button">Sair</button>
+                </form>
+
+            {% else %}
+
+                <a href="/login" class="login-button">Entrar</a>
+
+            {% endif %}
+
+        </div>
+
+    </nav>
+</header>
+
+<main class="details-container">
+
+    <a href="/explorar" class="back-link">
+        ← Voltar para explorar
+    </a>
+
+    <section class="details-content">
+
+        <div class="details-image">
+            <img
+                src="{{ url_for('static', filename='uploads/' + destino.foto) }}"
+                alt="{{ destino.nome }}"
+        >
+        </div>
+
+        <div class="details-info">
+
+        <span class="destination-category">
+        {{ destino.categoria or 'Sem categoria' }}
+        </span>
+
+        <h1>{{ destino.nome }}</h1>
+
+        <p class="details-location">
+        {{ destino.cidade }}, {{ destino.estado }}
+        </p>
+
+        <p class="details-description">
+        {{ destino.descricao }}
+        </p>
+
+    </div>
+    </section>
+
+    <section class="destination-map-section">
+        <h2>Localização</h2>
+        <p>{{ destino.cidade }}, {{ destino.estado }}</p>
+        <div
+            id="mapa-destino"
+            data-latitude="{{ destino.latitude }}"
+            data-longitude="{{ destino.longitude }}"
+            aria-label="Mapa com a localização de {{ destino.nome }}"
+        ></div>
+        <p class="map-attribution">
+            Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.
+        </p>
+    </section>
+
+<!-- AVALIAÇÕES DO DESTINO -->
+
+<section class="reviews-section">
+
+    <h2>Avaliações dos visitantes</h2>
+
+    <div class="reviews-summary">
+
+        <h3>
+            {{ "%.1f"|format(resumo_avaliacoes.media_estrelas) }}
+            ★
+        </h3>
+
+        <p>
+            {{ resumo_avaliacoes.total_avaliacoes }}
+            avaliações
+        </p>
+
+    </div>
+
+    <!-- FORMULÁRIO DE AVALIAÇÃO -->
+
+    {% if session.get('usuario_id') and not usuario_ja_avaliou %}
+
+        <div class="review-form">
+
+            <h3>Deixe sua avaliação</h3>
+
+            <form action="{{ url_for('avaliar_destino', id=destino.id) }}" method="POST">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <label for="estrelas">Sua nota:</label>
+
+                <select name="estrelas" id="estrelas" required>
+                    <option value="">Selecione</option>
+                    <option value="5">★★★★★ - Excelente</option>
+                    <option value="4">★★★★ - Muito bom</option>
+                    <option value="3">★★★ - Bom</option>
+                    <option value="2">★★ - Regular</option>
+                    <option value="1">★ - Ruim</option>
+                </select>
+
+                <label for="comentario">Comentário:</label>
+
+                <textarea
+                    name="comentario"
+                    id="comentario"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="Conte como foi sua experiência..."
+                ></textarea>
+
+                <button type="submit">
+                    Enviar avaliação
+                </button>
+
+            </form>
+
+        </div>
+
+    {% elif usuario_ja_avaliou %}
+
+        <p>Você já avaliou este destino. Obrigado pela participação!</p>
+
+    {% else %}
+
+        <p>
+            <a href="{{ url_for('login') }}">Entre na sua conta</a>
+            para avaliar este destino.
+        </p>
+
+    {% endif %}
+
+    <!-- LISTA DE AVALIAÇÕES -->
+
+    <div class="reviews-list">
+
+        <h3>O que os visitantes disseram</h3>
+
+        {% for avaliacao in avaliacoes %}
+
+            <article class="review-card">
+
+                <h4>{{ avaliacao.nome_usuario }}</h4>
+
+                <p class="review-stars">
+                    {{ "★" * avaliacao.estrelas }}{{ "☆" * (5 - avaliacao.estrelas) }}
+                </p>
+
+                {% if avaliacao.comentario %}
+                    <p>{{ avaliacao.comentario }}</p>
+                {% else %}
+                    <p>Este visitante não deixou um comentário.</p>
+                {% endif %}
+
+            </article>
+
+        {% else %}
+
+            <p>Este destino ainda não possui avaliações.</p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+</main>
+
+<footer class="footer">
+
+    <a href="/" class="logo footer-logo">
+        <span class="logo-icon">✦</span>
+        ViaMundo
+    </a>
+
+    <p>Descubra o mundo, um destino de cada vez.</p>
+
+    <span class="copyright">
+        © 2026 ViaMundo. Todos os direitos reservados.
+    </span>
+
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+<script src="{{ url_for('static', filename='js/detalhes.js') }}" defer></script>
+
+</body>
+</html>

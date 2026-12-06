@@ -1,0 +1,98 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Entrar | ViaMundo</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/login.css') }}">
+</head>
+
+<body>
+
+    <header class="header">
+        <nav class="navbar">
+
+            <a href="/" class="logo">
+                <span class="logo-icon">✦</span>
+                ViaMundo
+            </a>
+
+            <a href="/explorar" class="back-link">Explorar destinos</a>
+
+        </nav>
+    </header>
+
+    <main class="login-container">
+
+        <section class="login-card">
+
+            <div class="login-heading">
+                <span class="login-icon">✦</span>
+                <h1>Bem-vindo de volta!</h1>
+                <p>Entre na sua conta para continuar explorando.</p>
+            </div>
+
+            <form id="form-login" method="POST" action="/login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="email">E-mail</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Digite seu e-mail"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="senha">Senha</label>
+                    <input
+                        type="password"
+                        id="senha"
+                        name="senha"
+                        placeholder="Digite sua senha"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="login-submit">
+                    Entrar
+                </button>
+
+            </form>
+
+            <p class="register-link">
+                Ainda não tem uma conta?
+                <a href="/cadastro">Cadastre-se</a>
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+
+        <a href="/" class="logo footer-logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <p>Descubra o mundo, um destino de cada vez.</p>
+
+        <span class="copyright">
+            © 2026 ViaMundo. Todos os direitos reservados.
+        </span>
+
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>
+
+</body>
+</html>

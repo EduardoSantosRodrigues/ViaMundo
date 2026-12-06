@@ -1,0 +1,227 @@
+﻿
+/* NAVEGAÇÃO */
+
+.header {
+    width: 100%;
+    background-color: #FFFFFF;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.04);
+}
+
+.navbar {
+    max-width: 1200px;
+    height: 78px;
+    margin: auto;
+    padding: 0 30px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    font-size: 25px;
+    font-weight: bold;
+    color: #102D42;
+}
+
+.logo-icon {
+    color: #36AFA1;
+    font-size: 29px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 35px;
+    list-style: none;
+}
+
+.nav-links a {
+    color: #647782;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: #168F85;
+}
+
+/* CONTA DO USUÁRIO */
+
+.account-area {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+}
+
+.account-profile {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #102D42;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.account-profile:hover {
+    color: #168F85;
+}
+
+.profile-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #EDF4F3;
+    color: #168F85;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+.account-name {
+    max-width: 145px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.logout-button {
+    border: none;
+    background: none;
+    color: #82939B;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.logout-button:hover {
+    color: #C04D4D;
+}
+
+.login-button {
+    background-color: #102D42;
+    color: white;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.login-button:hover {
+    background-color: #176B75;
+}
+
+.menu-toggle {
+    display: none;
+    border: none;
+    background: none;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+/* RODAPÉ */
+
+.footer {
+    background: #0B2232;
+    padding: 35px 20px;
+    text-align: center;
+    color: #B7C8CF;
+}
+
+.footer-logo {
+    justify-content: center;
+    color: white;
+    font-size: 22px;
+}
+
+.footer p {
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+.copyright {
+    font-size: 11px;
+    color: #8299A3;
+}
+
+@media (max-width: 768px) {
+
+    .navbar {
+        height: auto;
+        min-height: 70px;
+        padding: 8px 20px;
+        flex-wrap: wrap;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        width: 100%;
+        padding: 25px;
+        background: white;
+
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    .nav-links.show {
+        display: flex;
+    }
+
+    .account-area {
+        width: 100%;
+        gap: 10px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+
+    .account-name {
+        max-width: 85px;
+    }
+
+    .login-button {
+        display: none;
+    }
+}
+
+/* BOTÃO ADICIONAR DESTINO */
+
+.add-destination-button {
+    background-color: #102D42;
+    color: #FFFFFF;
+    padding: 11px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: 0.3s;
+}
+
+.add-destination-button:hover {
+    background-color: #176B75;
+}

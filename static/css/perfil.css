@@ -1,0 +1,136 @@
+
+/* PÁGINA DE PERFIL */
+
+.perfil-container {
+    max-width: 1140px;
+    margin: auto;
+    padding: 60px 30px 80px;
+}
+
+.perfil-heading {
+    margin-bottom: 35px;
+}
+
+.perfil-heading h1 {
+    color: #102D42;
+    font-size: 34px;
+    margin-bottom: 12px;
+}
+
+.perfil-heading p {
+    color: #71828A;
+    font-size: 15px;
+}
+
+.perfil-card {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    background: #FFFFFF;
+    padding: 35px;
+    border: 1px solid #E4ECEC;
+    border-radius: 14px;
+    box-shadow: 0 5px 20px rgba(16, 45, 66, 0.04);
+}
+
+.perfil-avatar {
+    width: 85px;
+    height: 85px;
+    min-width: 85px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E2F3F0;
+    color: #168F85;
+    border-radius: 50%;
+    font-size: 35px;
+}
+
+.perfil-info h2 {
+    color: #102D42;
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+
+.perfil-info p {
+    color: #71828A;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.perfil-sections {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-top: 30px;
+}
+
+.perfil-box {
+    background: #FFFFFF;
+    padding: 30px;
+    border: 1px solid #E4ECEC;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(16, 45, 66, 0.04);
+}
+
+.perfil-box-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    background: #E2F3F0;
+    color: #168F85;
+    border-radius: 10px;
+    font-size: 23px;
+    margin-bottom: 18px;
+}
+
+.perfil-box h3 {
+    color: #102D42;
+    font-size: 19px;
+    margin-bottom: 12px;
+}
+
+.perfil-box p {
+    color: #71828A;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.perfil-button {
+    display: inline-block;
+    margin-top: 30px;
+    padding: 14px 24px;
+    background: #168F85;
+    color: #FFFFFF;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    transition: .3s;
+}
+
+.perfil-button:hover {
+    background: #11766F;
+}
+
+@media (max-width: 650px) {
+    .perfil-container {
+        padding: 40px 20px 60px;
+    }
+
+    .perfil-card {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 25px;
+    }
+
+    .perfil-sections {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .perfil-heading h1 {
+        font-size: 29px;
+    }
+}

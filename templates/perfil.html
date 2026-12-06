@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ session.get("usuario_nome") }} | ViaMundo</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/perfil.css') }}">
+</head>
+
+<body>
+
+    <header class="header">
+        <nav class="navbar">
+
+            <a href="/" class="logo">
+                <span class="logo-icon">✦</span>
+                ViaMundo
+            </a>
+
+            <div class="nav-links">
+                <a href="/">Início</a>
+                <a href="/explorar">Explorar</a>
+                <a href="/perfil" class="active">{{ session.get("usuario_nome") }}</a>
+                {% if session.get("usuario_id") and session.get("usuario_perfil") == "administrador" %}
+                    <a href="/admin">Admin</a>
+                {% endif %}
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="perfil-container">
+
+        <section class="perfil-heading">
+            <h1>{{ session.get("usuario_nome") }}</h1>
+            <p>Gerencie suas informações e acompanhe suas atividades.</p>
+        </section>
+
+        <section class="perfil-card">
+
+            <div class="perfil-avatar">
+                <span>✦</span>
+            </div>
+
+            <div class="perfil-info">
+                <h2>Olá, {{ session.get("usuario_nome") }}!</h2>
+                <p>Bem-vindo ao seu espaço no ViaMundo.</p>
+            </div>
+
+        </section>
+
+        <section class="perfil-sections">
+
+            <div class="perfil-box">
+                <span class="perfil-box-icon">☆</span>
+                <h3>Destinos favoritos</h3>
+                <p>Os lugares que você deseja conhecer estarão reunidos aqui.</p>
+            </div>
+
+            <div class="perfil-box">
+                <span class="perfil-box-icon">★</span>
+                <h3>Minhas avaliações</h3>
+                <p>Acompanhe suas opiniões e avaliações sobre os destinos.</p>
+            </div>
+
+        </section>
+
+        <a href="/explorar" class="perfil-button">Explorar destinos</a>
+
+    </main>
+
+    <footer class="footer">
+
+        <a href="/" class="logo footer-logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <p>Descubra o mundo, um destino de cada vez.</p>
+
+        <span class="copyright">
+            © 2026 ViaMundo. Todos os direitos reservados.
+        </span>
+
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+
+</body>
+</html>

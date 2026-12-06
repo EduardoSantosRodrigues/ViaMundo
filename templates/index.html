@@ -1,0 +1,196 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ViaMundo | Descubra novos destinos</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+
+<body>
+
+    <header class="header">
+        <nav class="navbar">
+            <a href="/" class="logo">
+                <span class="logo-icon">✦</span>
+                ViaMundo
+            </a>
+
+            <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menu">
+                ☰
+            </button>
+
+            <ul class="nav-links" id="nav-links">
+                <li><a href="/" class="active">Início</a></li>
+                <li><a href="/explorar">Explorar</a></li>
+                <li><a href="#destinos">Destinos</a></li>
+                <li><a href="#sobre">Sobre nós</a></li>
+                {% if session.get("usuario_id") and session.get("usuario_perfil") == "administrador" %}
+                    <li><a href="/admin">Admin</a></li>
+                {% endif %}
+            </ul>
+
+ <div class="account-area">
+    {% if session.get("usuario_id") %}
+
+        <a href="/cadastrar-ponto" class="add-destination-button">
+            + Adicionar destino
+        </a>
+
+        <a href="/perfil" class="account-profile">
+            <span class="profile-icon">
+                <svg viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4 21a8 8 0 0 1 16 0"></path>
+                </svg>
+            </span>
+
+            <span class="account-name">
+                {{ session.get("usuario_nome") }}
+            </span>
+        </a>
+
+        <form action="/sair" method="POST" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="logout-button">Sair</button>
+        </form>
+
+    {% else %}
+
+        <a href="/login" class="login-button">Entrar</a>
+
+    {% endif %}
+</div>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="hero">
+            <div class="hero-content">
+
+                <span class="hero-tag">EXPLORE. DESCUBRA. VIVA.</span>
+
+                <h1>
+                    O mundo está<br>
+                    esperando por <span>você.</span>
+                </h1>
+
+                <p>
+                    Descubra lugares incríveis, explore novas culturas
+                    e encontre destinos que transformam viagens em experiências.
+                </p>
+
+                <form class="search-box" action="/explorar" method="GET">
+                    <span class="search-icon">⌕</span>
+
+                    <input
+                        type="text"
+                        name="nome"
+                        placeholder="Qual destino você deseja conhecer?"
+                    >
+
+                    <button type="submit">Explorar →</button>
+                </form>
+
+                <div class="hero-info">
+                    <span>✦ Descubra novos lugares</span>
+                    <span>✦ Planeje suas experiências</span>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="destinations" id="destinos">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-tag">INSPIRAÇÃO PARA SUA PRÓXIMA VIAGEM</span>
+                    <h2>Destinos em destaque</h2>
+                    <p>Conheça alguns lugares que merecem estar no seu roteiro.</p>
+                </div>
+
+                <a href="/explorar" class="see-all">Ver mais destinos →</a>
+            </div>
+
+            <div class="destination-grid">
+
+                {% for destino in destinos %}
+                    <article class="destination-card">
+                        <a href="{{ url_for('detalhes', id=destino.id) }}">
+                            <div
+                                class="destination-image"
+                                style="background-image: url('{{ url_for('static', filename='uploads/' + destino.foto) }}')"
+                            >
+                                <span class="destination-label">
+                                    {{ (destino.categoria or 'DESTINO') | upper }}
+                                </span>
+                            </div>
+                        </a>
+
+                        <div class="destination-content">
+                            <span class="location">📍 {{ destino.cidade }}, {{ destino.uf }}</span>
+                            <h3>
+                                <a href="{{ url_for('detalhes', id=destino.id) }}">
+                                    {{ destino.nome }}
+                                </a>
+                            </h3>
+                            <p>{{ destino.descricao | truncate(140) }}</p>
+                            <a href="{{ url_for('detalhes', id=destino.id) }}">
+                                Conhecer destino →
+                            </a>
+                        </div>
+                    </article>
+                {% else %}
+                    <p>Ainda não há destinos aprovados para destacar.</p>
+                {% endfor %}
+
+            </div>
+        </section>
+
+        <section class="about" id="sobre">
+            <div class="about-content">
+                <span class="section-tag">SOBRE O VIAMUNDO</span>
+
+                <h2>O próximo destino pode estar mais perto do que você imagina.</h2>
+
+                <p>
+                    O ViaMundo é uma plataforma colaborativa criada para
+                    conectar pessoas a lugares incríveis. Explore pontos
+                    turísticos, compartilhe descobertas e conheça destinos
+                    recomendados por outros viajantes.
+                </p>
+
+                <a href="/explorar" class="about-button">
+                    Começar a explorar →
+                </a>
+                <a href="{{ url_for('cadastrar_ponto') }}" class="about-button">
+                    Compartilhar um ponto turístico
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <a href="/" class="logo footer-logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <p>Descubra o mundo, um destino de cada vez.</p>
+
+        <span class="copyright">
+            © 2026 ViaMundo. Todos os direitos reservados.
+        </span>
+    </footer>
+
+</body>
+</html>

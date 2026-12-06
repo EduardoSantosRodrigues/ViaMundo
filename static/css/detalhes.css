@@ -1,0 +1,399 @@
+
+/* PÁGINA DE DETALHES DO DESTINO */
+
+.details-container {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 45px 30px 70px;
+}
+
+/* BOTÃO VOLTAR */
+
+.back-link {
+    display: inline-block;
+    color: #168F85;
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 30px;
+    transition: 0.3s;
+}
+
+.back-link:hover {
+    color: #102D42;
+}
+
+/* CONTEÚDO PRINCIPAL */
+
+.details-content {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 45px;
+    align-items: center;
+}
+
+/* IMAGEM */
+
+.details-image {
+    width: 100%;
+    height: 430px;
+    overflow: hidden;
+    border-radius: 14px;
+}
+
+.details-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* INFORMAÇÕES */
+
+.details-info {
+    padding: 20px 0;
+}
+
+.destination-category {
+    display: inline-block;
+    background: #E2F3F0;
+    color: #168F85;
+    padding: 7px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 18px;
+}
+
+.details-info h1 {
+    color: #102D42;
+    font-size: 38px;
+    line-height: 1.2;
+    margin-bottom: 15px;
+}
+
+.details-location {
+    color: #168F85;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 22px;
+}
+
+.details-description {
+    color: #61747D;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+    .details-container {
+        padding: 30px 20px 50px;
+    }
+
+    .details-content {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .details-image {
+        height: 300px;
+    }
+
+    .details-info h1 {
+        font-size: 30px;
+    }
+}
+
+@media (max-width: 480px) {
+    .details-image {
+        height: 240px;
+    }
+
+    .details-info h1 {
+        font-size: 26px;
+    }
+}
+
+.destination-map-section {
+    margin-top: 55px;
+}
+
+.destination-map-section h2 {
+    color: #102D42;
+    font-size: 25px;
+    margin-bottom: 8px;
+}
+
+.destination-map-section > p {
+    color: #61747D;
+    margin-bottom: 15px;
+}
+
+#mapa-destino {
+    width: 100%;
+    height: 360px;
+    border: 1px solid #DCE5E5;
+    border-radius: 12px;
+}
+
+.destination-map-section .map-attribution {
+    text-align: right;
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+.destination-map-section .map-attribution a {
+    color: #168F85;
+    text-decoration: underline;
+}
+
+
+/* SOBRE O DESTINO */
+
+.about-destination {
+    margin-top: 65px;
+    padding-top: 35px;
+    border-top: 1px solid #E1E9E9;
+}
+
+.about-destination h2,
+.extra-card h2 {
+    color: #102D42;
+    font-size: 25px;
+    margin-bottom: 18px;
+}
+
+.about-destination p {
+    color: #61747D;
+    font-size: 16px;
+    line-height: 1.9;
+    max-width: 900px;
+}
+
+/* DESTAQUES E DICAS */
+
+.destination-extras {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 25px;
+    margin-top: 40px;
+}
+
+.extra-card {
+    background: #FFFFFF;
+    padding: 30px;
+    border: 1px solid #E4ECEC;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(16, 45, 66, 0.04);
+}
+
+.extra-card h2 {
+    font-size: 21px;
+    margin-bottom: 22px;
+}
+
+.extra-card ul {
+    list-style: none;
+    padding: 0;
+}
+
+.extra-card li {
+    position: relative;
+    color: #61747D;
+    font-size: 15px;
+    line-height: 1.7;
+    padding-left: 25px;
+    margin-bottom: 15px;
+}
+
+.extra-card li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: #168F85;
+    font-weight: bold;
+}
+
+.extra-card li:last-child {
+    margin-bottom: 0;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+    .about-destination {
+        margin-top: 40px;
+    }
+
+    .destination-extras {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .extra-card {
+        padding: 24px;
+    }
+
+    .about-destination h2 {
+        font-size: 23px;
+    }
+}
+
+
+/* AVALIAÇÕES DO DESTINO */
+
+.reviews-section {
+    margin-top: 65px;
+    padding-top: 40px;
+    border-top: 1px solid #E1E9E9;
+}
+
+.reviews-section h2 {
+    color: #102D42;
+    font-size: 27px;
+    margin-bottom: 25px;
+}
+
+.reviews-summary {
+    background: #F5FAF9;
+    border: 1px solid #E1E9E9;
+    border-radius: 12px;
+    padding: 25px;
+    margin-bottom: 30px;
+}
+
+.reviews-summary h3 {
+    color: #168F85;
+    font-size: 32px;
+    margin-bottom: 5px;
+}
+
+.reviews-summary p {
+    color: #61747D;
+    font-size: 14px;
+}
+
+.review-form {
+    background: #FFFFFF;
+    border: 1px solid #E1E9E9;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 40px;
+}
+
+.review-form h3,
+.reviews-list h3 {
+    color: #102D42;
+    font-size: 21px;
+    margin-bottom: 20px;
+}
+
+.review-form form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.review-form label {
+    color: #102D42;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.review-form select,
+.review-form textarea {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #D5E1E1;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    color: #102D42;
+    outline: none;
+}
+
+.review-form select:focus,
+.review-form textarea:focus {
+    border-color: #168F85;
+}
+
+.review-form textarea {
+    resize: vertical;
+}
+
+.review-form button {
+    align-self: flex-start;
+    background: #168F85;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 22px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.review-form button:hover {
+    background: #102D42;
+}
+
+.reviews-section > p {
+    color: #61747D;
+    margin-bottom: 30px;
+    line-height: 1.7;
+}
+
+.reviews-section > p a {
+    color: #168F85;
+    font-weight: bold;
+}
+
+.review-card {
+    background: #FFFFFF;
+    border: 1px solid #E4ECEC;
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 15px;
+}
+
+.review-card h4 {
+    color: #102D42;
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.review-stars {
+    color: #168F85;
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.review-card > p:last-child {
+    color: #61747D;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+/* RESPONSIVIDADE DAS AVALIAÇÕES */
+
+@media (max-width: 768px) {
+    .reviews-section {
+        margin-top: 45px;
+        padding-top: 30px;
+    }
+
+    .reviews-section h2 {
+        font-size: 23px;
+    }
+
+    .review-form {
+        padding: 22px;
+    }
+
+    .review-form button {
+        width: 100%;
+    }
+}

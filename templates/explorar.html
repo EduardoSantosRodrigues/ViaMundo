@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Explorar | ViaMundo</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/explorar.css') }}">
+
+    <!-- Leaflet: biblioteca do mapa -->
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+
+
+<script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    defer
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/explorar.js') }}"
+    defer
+></script>
+
+</head>
+
+<body>
+
+
+<!-- NAVEGAÇÃO -->
+<header class="header">
+    <nav class="navbar">
+
+        <a href="/" class="logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <button class="menu-toggle" id="menu-toggle" aria-label="Abrir menu">
+            ☰
+        </button>
+
+        <ul class="nav-links" id="nav-links">
+            <li><a href="/">Início</a></li>
+            <li><a href="/explorar" class="active">Explorar</a></li>
+            <li><a href="/#destinos">Destinos</a></li>
+            <li><a href="/#sobre">Sobre nós</a></li>
+            {% if session.get("usuario_id") and session.get("usuario_perfil") == "administrador" %}
+                <li><a href="/admin">Admin</a></li>
+            {% endif %}
+        </ul>
+
+        <div class="account-area">
+
+            {% if session.get("usuario_id") %}
+
+                <a href="/cadastrar-ponto" class="add-destination-button">
+                    + Adicionar destino
+                </a>
+
+                <a href="/perfil" class="account-profile">
+                    <span class="profile-icon">
+                        <svg viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21a8 8 0 0 1 16 0"></path>
+                        </svg>
+                    </span>
+
+                    <span class="account-name">
+                        {{ session.get("usuario_nome") }}
+                    </span>
+                </a>
+
+                <form action="/sair" method="POST" class="logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="logout-button">Sair</button>
+                </form>
+
+            {% else %}
+
+                <a href="/login" class="login-button">Entrar</a>
+
+            {% endif %}
+
+        </div>
+
+    </nav>
+</header>
+
+    <main>
+
+        {% with mensagens = get_flashed_messages(with_categories=true) %}
+            {% for categoria_mensagem, mensagem in mensagens %}
+                <p class="form-message form-message-{{ categoria_mensagem }}" role="status">
+                    {{ mensagem }}
+                </p>
+            {% endfor %}
+        {% endwith %}
+
+        <!-- TÍTULO -->
+        <section class="explore-intro">
+            <div>
+                <span class="section-tag">DESCUBRA NOVOS LUGARES</span>
+                <h1>Explore o mundo.</h1>
+                <p>
+                    Encontre pontos turísticos, conheça novas cidades
+                    e descubra lugares recomendados por outros viajantes.
+                </p>
+            </div>
+        </section>
+
+
+        <!-- FILTROS -->
+        <section class="explore-container">
+
+            <div class="explore-filters">
+
+                <div class="filter-heading">
+                    <h2>Encontre seu destino</h2>
+                    <p>Pesquise pelo nome ou escolha uma localização.</p>
+                    <p id="erro-ibge" class="ibge-error" role="alert" hidden></p>
+                </div>
+
+                <div class="filter-fields">
+
+                    <div class="filter-group">
+                        <label for="pesquisa">Pesquisar destino</label>
+
+                        <input
+                            type="text"
+                            id="pesquisa"
+                            placeholder="Digite o nome de um ponto turístico"
+                        >
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="estado">Estado</label>
+
+                        <select id="estado">
+                            <option value="">Todos os estados</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="cidade">Cidade</label>
+
+                        <select id="cidade" disabled>
+                            <option value="">Todas as cidades</option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="categoria">Categoria</label>
+                        <select id="categoria">
+                            <option value="">Todas as categorias</option>
+                            {% for categoria in categorias %}
+                                <option value="{{ categoria.nome }}">{{ categoria.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="ordenar">Ordenar por</label>
+                        <select id="ordenar">
+                            <option value="recentes">Mais recentes</option>
+                            <option value="avaliacao_desc">Melhor avaliados</option>
+                            <option value="avaliacao_asc">Menor avaliação</option>
+                            <option value="nome">Nome (A-Z)</option>
+                        </select>
+                    </div>
+
+                    <button type="button" class="filter-button" id="filtrar">
+                        Buscar destinos →
+                    </button>
+
+                    <button type="button" class="clear-button" id="limpar-filtros">
+                        Limpar filtros
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- MAPA -->
+            <div class="map-heading">
+                <div>
+                    <h2>Mapa de destinos</h2>
+                    <p>Explore as regiões e encontre novos lugares.</p>
+                </div>
+            </div>
+
+            <div id="dados-pontos" data-pontos='{{ pontos | tojson }}'></div>
+            <div id="mapa"></div>
+
+            <p class="map-attribution">
+                Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>.
+            </p>
+
+
+            <!-- RESULTADOS -->
+            <section class="explore-results">
+
+                <div class="results-heading">
+                    <div>
+                        <span class="section-tag">DESCUBRA</span>
+                        <h2>Pontos turísticos</h2>
+                    </div>
+
+                    <span class="results-count" id="total-pontos">
+                        0 locais encontrados
+                    </span>
+                </div>
+
+                <div class="empty-results" id="mensagem-vazia">
+                    <span class="empty-icon">⌕</span>
+                    <h3>Nenhum destino encontrado por enquanto</h3>
+                    <p>
+                        Os pontos turísticos cadastrados e aprovados
+                        aparecerão aqui.
+                    </p>
+                </div>
+
+                <div class="destination-grid" id="lista-pontos">
+                    <!-- Os pontos turísticos serão inseridos aqui futuramente. -->
+                </div>
+
+            </section>
+
+        </section>
+
+    </main>
+
+
+    <!-- RODAPÉ -->
+    <footer class="footer">
+
+        <a href="/" class="logo footer-logo">
+            <span class="logo-icon">✦</span>
+            ViaMundo
+        </a>
+
+        <p>Descubra o mundo, um destino de cada vez.</p>
+
+        <span class="copyright">
+            © 2026 ViaMundo. Todos os direitos reservados.
+        </span>
+
+    </footer>
+
+</body>
+</html>

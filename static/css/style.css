@@ -1,0 +1,671 @@
+
+/* CONFIGURAÇÕES GERAIS */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #F6F8F8;
+    color: #193747;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+
+/* NAVEGAÇÃO */
+
+.header {
+    width: 100%;
+    background-color: #FFFFFF;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.04);
+}
+
+.navbar {
+    max-width: 1200px;
+    height: 78px;
+    margin: auto;
+    padding: 0 30px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    font-size: 25px;
+    font-weight: bold;
+    color: #102D42;
+}
+
+.logo-icon {
+    color: #36AFA1;
+    font-size: 29px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 35px;
+    list-style: none;
+}
+
+.nav-links a {
+    color: #647782;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    color: #168F85;
+}
+
+.login-button {
+    background-color: #102D42;
+    color: white;
+    padding: 12px 25px;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: 0.3s;
+}
+
+.login-button:hover {
+    background-color: #176B75;
+}
+
+.menu-toggle {
+    display: none;
+    border: none;
+    background: none;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+
+/* DESTAQUE PRINCIPAL */
+
+.hero {
+    min-height: 570px;
+    background:
+        linear-gradient(
+            90deg,
+            rgba(10, 35, 51, 0.94),
+            rgba(10, 35, 51, 0.70),
+            rgba(10, 35, 51, 0.15)
+        ),
+        url("https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?q=85&w=1920")
+        center/cover no-repeat;
+
+    display: flex;
+    align-items: center;
+}
+
+.hero-content {
+    max-width: 1200px;
+    width: 100%;
+    margin: auto;
+    padding: 80px 30px;
+    color: white;
+}
+
+.hero-tag,
+.section-tag {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #53C5B3;
+}
+
+.hero h1 {
+    font-size: clamp(40px, 5vw, 64px);
+    line-height: 1.13;
+    margin: 23px 0;
+    max-width: 650px;
+}
+
+.hero h1 span {
+    color: #62D5C1;
+}
+
+.hero-content > p {
+    max-width: 540px;
+    color: #D2E0E5;
+    font-size: 16px;
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
+
+/* PESQUISA */
+
+.search-box {
+    max-width: 620px;
+    height: 65px;
+    padding: 8px 9px 8px 20px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    background: white;
+    border-radius: 10px;
+}
+
+.search-icon {
+    color: #168F85;
+    font-size: 27px;
+}
+
+.search-box input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    font-size: 14px;
+    color: #193747;
+}
+
+.search-box button {
+    height: 48px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 7px;
+
+    background: #168F85;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.search-box button:hover {
+    background: #10736C;
+}
+
+.hero-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 25px;
+    margin-top: 25px;
+    color: #D2E0E5;
+    font-size: 12px;
+}
+
+
+/* DESTINOS */
+
+.destinations {
+    max-width: 1200px;
+    margin: auto;
+    padding: 90px 30px;
+}
+
+.section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin-bottom: 35px;
+}
+
+.section-heading h2,
+.about h2 {
+    font-size: 32px;
+    color: #102D42;
+    margin: 13px 0;
+}
+
+.section-heading p {
+    color: #71828A;
+    font-size: 14px;
+}
+
+.see-all {
+    color: #168F85;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.destination-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.destination-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #E8EEEE;
+    transition: 0.3s;
+}
+
+.destination-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(16, 45, 66, 0.10);
+}
+
+.destination-image {
+    height: 220px;
+    background-position: center;
+    background-size: cover;
+    position: relative;
+}
+
+.image-rio {
+    background-image: url("https://images.unsplash.com/photo-1483729558449-99ef09a8c325?w=800");
+}
+
+.image-foz {
+    background-image: url("https://images.unsplash.com/photo-1551632811-561732d1e306?w=800");
+}
+
+.image-gramado {
+    background-image: url("https://images.unsplash.com/photo-1510798831971-661eb04b3739?w=800");
+}
+
+.destination-label {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: rgba(16, 45, 66, 0.85);
+    color: white;
+    padding: 7px 12px;
+    border-radius: 5px;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.destination-content {
+    padding: 22px;
+}
+
+.location {
+    color: #168F85;
+    font-size: 12px;
+}
+
+.destination-content h3 {
+    color: #102D42;
+    margin: 12px 0;
+    font-size: 19px;
+}
+
+.destination-content p {
+    color: #71828A;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.destination-content a {
+    color: #168F85;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+
+/* SOBRE O PROJETO */
+
+.about {
+    background-color: #102D42;
+    padding: 85px 30px;
+    text-align: center;
+}
+
+.about-content {
+    max-width: 700px;
+    margin: auto;
+}
+
+.about h2 {
+    color: white;
+    line-height: 1.4;
+}
+
+.about p {
+    color: #C1D2D9;
+    line-height: 1.8;
+    font-size: 14px;
+    margin: 20px 0 30px;
+}
+
+.about-button {
+    display: inline-block;
+    padding: 14px 25px;
+    background: #36AFA1;
+    color: white;
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.about-button:hover {
+    background: #238C83;
+}
+
+
+/* RODAPÉ */
+
+.footer {
+    background: #0B2232;
+    padding: 35px 20px;
+    text-align: center;
+    color: #B7C8CF;
+}
+
+.footer-logo {
+    justify-content: center;
+    color: white;
+    font-size: 22px;
+}
+
+.footer p {
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+.copyright {
+    font-size: 11px;
+    color: #8299A3;
+}
+
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 768px) {
+
+    .navbar {
+        height: 70px;
+        padding: 0 20px;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 70px;
+        left: 0;
+        width: 100%;
+        padding: 25px;
+        background: white;
+
+        flex-direction: column;
+        gap: 25px;
+    }
+
+    .nav-links.show {
+        display: flex;
+    }
+
+    .login-button {
+        display: none;
+    }
+
+    .hero {
+        min-height: 560px;
+        background-position: center;
+    }
+
+    .hero-content {
+        padding: 65px 22px;
+    }
+
+    .hero h1 {
+        font-size: 43px;
+    }
+
+    .search-box {
+        height: auto;
+        flex-wrap: wrap;
+    }
+
+    .search-box input {
+        width: 70%;
+    }
+
+    .search-box button {
+        width: 100%;
+    }
+
+    .section-heading {
+        align-items: start;
+        gap: 20px;
+        flex-direction: column;
+    }
+
+    .destination-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .destinations {
+        padding: 65px 22px;
+    }
+
+    .about {
+        padding: 65px 22px;
+    }
+
+}
+
+
+/* PÁGINA EXPLORAR */
+
+.explore-intro {
+    background: #102D42;
+    padding: 65px 30px;
+    color: white;
+}
+
+.explore-intro > div {
+    max-width: 1140px;
+    margin: auto;
+}
+
+.explore-intro h1 {
+    font-size: clamp(35px, 5vw, 48px);
+    margin: 15px 0;
+}
+
+.explore-intro p {
+    max-width: 600px;
+    color: #C1D2D9;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.explore-container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 55px 30px 85px;
+}
+
+.explore-filters {
+    background: white;
+    border: 1px solid #E8EEEE;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 45px;
+}
+
+.filter-heading h2,
+.map-heading h2,
+.results-heading h2 {
+    color: #102D42;
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.filter-heading p,
+.map-heading p {
+    color: #71828A;
+    font-size: 13px;
+}
+
+.filter-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: 18px;
+    margin-top: 25px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.filter-group label {
+    color: #193747;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.filter-group select {
+    width: 100%;
+    height: 47px;
+    padding: 0 13px;
+    border: 1px solid #DCE5E5;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #193747;
+    outline: none;
+}
+
+.filter-group select:focus {
+    border-color: #36AFA1;
+}
+
+.filter-button {
+    height: 47px;
+    padding: 0 23px;
+    border: none;
+    border-radius: 7px;
+    background: #168F85;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.filter-button:hover {
+    background: #10736C;
+}
+
+.map-heading {
+    margin-bottom: 20px;
+}
+
+#mapa {
+    width: 100%;
+    height: 430px;
+    border-radius: 12px;
+    border: 1px solid #E0E8E8;
+    z-index: 1;
+}
+
+.map-attribution {
+    text-align: right;
+    color: #82939A;
+    font-size: 11px;
+    margin-top: 9px;
+}
+
+.explore-results {
+    margin-top: 65px;
+}
+
+.results-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.results-count {
+    color: #71828A;
+    font-size: 13px;
+}
+
+.empty-results {
+    background: white;
+    border: 1px solid #E8EEEE;
+    border-radius: 12px;
+    padding: 55px 20px;
+    text-align: center;
+}
+
+.empty-icon {
+    display: block;
+    color: #36AFA1;
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.empty-results h3 {
+    color: #102D42;
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+.empty-results p {
+    color: #71828A;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+
+    .explore-intro {
+        padding: 50px 22px;
+    }
+
+    .explore-container {
+        padding: 40px 20px 65px;
+    }
+
+    .explore-filters {
+        padding: 22px;
+    }
+
+    .filter-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-button {
+        width: 100%;
+    }
+
+    #mapa {
+        height: 340px;
+    }
+
+    .results-heading {
+        align-items: start;
+        flex-direction: column;
+    }
+
+}

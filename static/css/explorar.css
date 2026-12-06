@@ -1,0 +1,363 @@
+﻿
+/* PÁGINA EXPLORAR */
+
+.form-message {
+    max-width: 1140px;
+    margin: 18px auto 0;
+    padding: 14px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.form-message-success {
+    color: #176B3A;
+    background: #E5F5EB;
+    border: 1px solid #BCE4C9;
+}
+
+.explore-intro {
+    background: #102D42;
+    padding: 65px 30px;
+    color: white;
+}
+
+.explore-intro > div {
+    max-width: 1140px;
+    margin: auto;
+}
+
+.explore-intro h1 {
+    font-size: clamp(35px, 5vw, 48px);
+    margin: 15px 0;
+}
+
+.explore-intro p {
+    max-width: 600px;
+    color: #C1D2D9;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.explore-container {
+    max-width: 1200px;
+    margin: auto;
+    padding: 55px 30px 85px;
+}
+
+.explore-filters {
+    background: white;
+    border: 1px solid #E8EEEE;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 45px;
+}
+
+.filter-heading h2,
+.map-heading h2,
+.results-heading h2 {
+    color: #102D42;
+    font-size: 23px;
+    margin-bottom: 8px;
+}
+
+.filter-heading p,
+.map-heading p {
+    color: #71828A;
+    font-size: 13px;
+}
+
+.filter-heading .ibge-error {
+    color: #A83232;
+    margin-top: 10px;
+    line-height: 1.5;
+}
+
+/* CAMPOS DE PESQUISA E FILTROS */
+
+.filter-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+    gap: 18px;
+    margin-top: 25px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
+
+.filter-group label {
+    color: #193747;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.filter-group select,
+.filter-group input {
+    width: 100%;
+    height: 47px;
+    padding: 0 13px;
+    border: 1px solid #DCE5E5;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #193747;
+    outline: none;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.filter-group select:focus,
+.filter-group input:focus {
+    border-color: #36AFA1;
+}
+
+.filter-group input::placeholder {
+    color: #A0ACB1;
+}
+
+.filter-button {
+    height: 47px;
+    padding: 0 23px;
+    border: none;
+    border-radius: 7px;
+    background: #168F85;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    white-space: nowrap;
+}
+
+.filter-button:hover {
+    background: #10736C;
+}
+
+
+.clear-button {
+    height: 47px;
+    padding: 0 20px;
+    border: 1px solid #DCE5E5;
+    border-radius: 7px;
+    background: #FFFFFF;
+    color: #526A75;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+    white-space: nowrap;
+}
+
+.clear-button:hover {
+    background: #F1F6F6;
+    border-color: #AABDBD;
+}
+
+
+/* MAPA */
+
+.map-heading {
+    margin-bottom: 20px;
+}
+
+#mapa {
+    width: 100%;
+    height: 430px;
+    border-radius: 12px;
+    border: 1px solid #E0E8E8;
+    z-index: 1;
+}
+
+.map-attribution {
+    text-align: right;
+    color: #82939A;
+    font-size: 11px;
+    margin-top: 9px;
+}
+
+.map-attribution a {
+    color: #168F85;
+    text-decoration: underline;
+}
+
+/* RESULTADOS */
+
+.explore-results {
+    margin-top: 65px;
+}
+
+.results-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.results-count {
+    color: #71828A;
+    font-size: 13px;
+}
+
+.empty-results {
+    background: white;
+    border: 1px solid #E8EEEE;
+    border-radius: 12px;
+    padding: 55px 20px;
+    text-align: center;
+}
+
+.empty-icon {
+    display: block;
+    color: #36AFA1;
+    font-size: 40px;
+    margin-bottom: 15px;
+}
+
+.empty-results h3 {
+    color: #102D42;
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+
+.empty-results p {
+    color: #71828A;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* CARDS DOS DESTINOS NA PÁGINA EXPLORAR */
+
+.explore-results .destination-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+}
+
+.explore-results .destination-card {
+    background: #FFFFFF;
+    border: 1px solid #E8EEEE;
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.explore-results .destination-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 14px 30px rgba(16, 45, 66, 0.12);
+}
+
+.explore-results .destination-image-link {
+    display: block;
+    overflow: hidden;
+}
+
+.explore-results .destination-image {
+    display: block;
+    width: 100%;
+    height: 215px;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.explore-results .destination-card:hover .destination-image {
+    transform: scale(1.05);
+}
+
+.explore-results .destination-info {
+    padding: 20px;
+}
+
+.explore-results .destination-category {
+    display: inline-block;
+    color: #168F85;
+    background: #EAF7F5;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.explore-results .destination-info h3 {
+    color: #102D42;
+    font-size: 18px;
+    margin: 13px 0 8px;
+}
+
+.explore-results .destination-location {
+    color: #71828A;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+.explore-results .destination-rating {
+    color: #61747D;
+    font-size: 13px;
+    margin: -8px 0 16px;
+}
+
+.explore-results .destination-link {
+    color: #168F85;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.explore-results .destination-link:hover {
+    color: #10736C;
+}
+
+/* RESPONSIVIDADE */
+
+
+@media (max-width: 1000px) {
+    .filter-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-button,
+    .clear-button {
+        width: 100%;
+    }
+}
+
+
+@media (max-width: 900px) {
+    .explore-results .destination-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .explore-intro {
+        padding: 50px 22px;
+    }
+
+    .explore-container {
+        padding: 40px 20px 65px;
+    }
+
+    .explore-filters {
+        padding: 22px;
+    }
+
+    .filter-fields {
+        grid-template-columns: 1fr;
+    }
+
+    #mapa {
+        height: 340px;
+    }
+
+    .results-heading {
+        align-items: start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px) {
+    .explore-results .destination-grid {
+        grid-template-columns: 1fr;
+    }
+}

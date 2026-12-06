@@ -1,0 +1,122 @@
+﻿
+/* CONFIGURAÇÕES GERAIS */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #F6F8F8;
+    color: #193747;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+.section-tag {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #53C5B3;
+}
+
+.destination-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.destination-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #E8EEEE;
+    transition: 0.3s;
+}
+
+.destination-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(16, 45, 66, 0.10);
+}
+
+.destination-image {
+    height: 220px;
+    background-position: center;
+    background-size: cover;
+    position: relative;
+}
+
+.image-rio {
+    background-image: url("/static/images/cristo-redentor.jpg");
+}
+
+.image-foz {
+    background-image: url("/static/images/cataratas-iguacu.jpg");
+}
+
+.image-gramado {
+    background-image: url("/static/images/lago-negro.jpg");
+}
+
+.destination-label {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    background: rgba(16, 45, 66, 0.85);
+    color: white;
+    padding: 7px 12px;
+    border-radius: 5px;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.destination-content {
+    padding: 22px;
+}
+
+.location {
+    color: #168F85;
+    font-size: 12px;
+}
+
+.destination-content h3 {
+    color: #102D42;
+    margin: 12px 0;
+    font-size: 19px;
+}
+
+.destination-content p {
+    color: #71828A;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.destination-content a {
+    color: #168F85;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+@media (max-width: 768px) {
+    .destination-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
